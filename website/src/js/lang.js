@@ -1,43 +1,35 @@
-/**
- * Language Switcher: English / Bangla (bn)
- */
+import { readPreference, savePreference } from "./preferences.js";
 
 export function initLanguage() {
-  const toggleBtn = document.getElementById("lang-toggle-btn");
-  if (!toggleBtn) return;
+  const button = document.getElementById("lang-toggle-btn");
+  if (!button) return;
 
-  function applyLanguage(lang) {
-    document.documentElement.lang = lang;
-    localStorage.setItem("lang", lang);
+  let language = readPreference("lang") === "bn" ? "bn" : "en";
+  function apply() {
+    const bangla = language === "bn";
+    document
+      .querySelectorAll("[data-lang-en][data-lang-bn]")
+      .forEach((element) => {
+        element.textContent = element.getAttribute(
+          bangla ? "data-lang-bn" : "data-lang-en",
+        );
+        element.lang = language;
+      });
 
-    document.querySelectorAll("[data-lang-en]").forEach((el) => {
-      const enText = el.getAttribute("data-lang-en");
-      const bnText = el.getAttribute("data-lang-bn");
-      if (lang === "bn" && bnText) {
-        el.textContent = bnText;
-      } else if (enText) {
-        el.textContent = enText;
-      }
-    });
-
-    const langTextEl = toggleBtn.querySelector(".lang-label");
-    if (langTextEl) {
-      langTextEl.textContent = lang === "bn" ? "English" : "বাংলা";
-    }
-    toggleBtn.setAttribute(
+    const label = button.querySelector(".lang-label");
+    label.textContent = bangla ? "English" : "বাংলা";
+    label.lang = bangla ? "en" : "bn";
+    button.lang = label.lang;
+    button.setAttribute(
       "aria-label",
-      lang === "bn" ? "Switch to English" : "বাংলায় দেখুন",
+      bangla ? "Switch to English" : "বাংলায় দেখুন",
     );
   }
 
-  const savedLang = localStorage.getItem("lang") || "en";
-  if (savedLang === "bn") {
-    applyLanguage("bn");
-  }
-
-  toggleBtn.addEventListener("click", () => {
-    const currentLang = document.documentElement.lang === "bn" ? "bn" : "en";
-    const nextLang = currentLang === "bn" ? "en" : "bn";
-    applyLanguage(nextLang);
+  button.addEventListener("click", () => {
+    language = language === "bn" ? "en" : "bn";
+    apply();
+    savePreference("lang", language);
   });
+  apply();
 }

@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Release notes.
+description: Release notes for nagad-server and nagad-client, including checkout adapters, the local simulator, and runtime compatibility.
 section: Reference
 order: 16
 ---
@@ -8,6 +8,11 @@ order: 16
 # Changelog
 
 Release notes are published on [GitHub Releases](https://github.com/iamtashanto/Nagad/releases).
+
+## Current releases
+
+- [Server 0.1.4](https://github.com/iamtashanto/Nagad/releases/tag/v0.1.4) includes the local checkout demo and bridge integration. See the [demo guide](../demo/) and [feature status](../status/) for the current validation evidence.
+- [Client 0.1.2 on npm](https://www.npmjs.com/package/nagad-client/v/0.1.2) provides hosted checkout bindings for JavaScript and supported frameworks.
 
 ## 0.1.1 (2026-10-29)
 

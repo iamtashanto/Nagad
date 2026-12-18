@@ -1,31 +1,25 @@
-/**
- * Theme Manager: Dark / Light Mode with System Preference & No-Flash Inline Execution
- */
+import { readPreference, savePreference } from "./preferences.js";
 
 export function initTheme() {
-  const toggleBtn = document.getElementById("theme-toggle-btn");
-  if (!toggleBtn) return;
+  const button = document.getElementById("theme-toggle-btn");
+  if (!button) return;
 
-  function updateAria(isDark) {
-    toggleBtn.setAttribute(
-      "aria-label",
-      isDark ? "Switch to light mode" : "Switch to dark mode",
-    );
+  const root = document.documentElement;
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  let preference = readPreference("theme");
+
+  function apply() {
+    const dark =
+      preference === "dark" || (preference !== "light" && system.matches);
+    root.classList.toggle("dark", dark);
+    button.setAttribute("aria-pressed", String(dark));
   }
 
-  const isDark = document.documentElement.classList.contains("dark");
-  updateAria(isDark);
-
-  toggleBtn.addEventListener("click", () => {
-    const currentlyDark = document.documentElement.classList.contains("dark");
-    if (currentlyDark) {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-      updateAria(false);
-    } else {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-      updateAria(true);
-    }
+  button.addEventListener("click", () => {
+    preference = root.classList.contains("dark") ? "light" : "dark";
+    apply();
+    savePreference("theme", preference);
   });
+  system.addEventListener("change", apply);
+  apply();
 }

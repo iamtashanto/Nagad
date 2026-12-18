@@ -1,4 +1,10 @@
-import { analyticsTag, sourceMetadata, writeLlmIndex } from "./discovery.js";
+import {
+  analyticsTag,
+  docMetadata,
+  sourceMetadata,
+  themeBootstrap,
+  writeLlmIndex,
+} from "./discovery.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,36 +57,19 @@ const robotsMeta = SITE_INDEXABLE
   ? '<meta name="robots" content="index, follow">'
   : '<meta name="robots" content="noindex, nofollow">';
 
-// Inline theme initialization to avoid flash
-const inlineThemeScript = `
-<script>
-  (function() {
-    var theme = localStorage.getItem('theme');
-    if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    var lang = localStorage.getItem('lang');
-    if (lang === 'bn') {
-      document.documentElement.lang = 'bn';
-    }
-  })();
-</script>
-`;
-
 // Shared Navigation Bar
 const navbarHtml = `
+<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-teal-700 focus:text-white focus:rounded-md" data-lang-en="Skip to main content" data-lang-bn="মূল কনটেন্টে যান">Skip to main content</a>
 <header class="sticky top-0 z-50 w-full backdrop-blur-md bg-white/80 dark:bg-[#090d16]/80 border-b border-subtle transition-colors">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
     <!-- Brand Wordmark -->
     <div class="flex items-center space-x-3">
-      <a href="${BASE_PATH}" class="flex items-center space-x-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-md">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+      <a href="${BASE_PATH}" class="flex items-center gap-2 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-md">
+        <div class="w-8 h-8 shrink-0 rounded-lg bg-teal-700 flex items-center justify-center text-white font-bold text-lg shadow-sm">
           <span aria-hidden="true">N</span>
         </div>
         <div class="flex items-baseline space-x-1.5">
-          <span class="text-xl font-bold tracking-tight text-primary font-mono">nagad<span class="text-teal-600 dark:text-teal-400">-sdk</span></span>
+          <span class="text-base sm:text-xl font-bold tracking-tight text-primary font-mono">nagad<span class="text-teal-700 dark:text-teal-400">-sdk</span></span>
         </div>
       </a>
     </div>
@@ -89,6 +78,7 @@ const navbarHtml = `
     <nav class="hidden md:flex items-center space-x-8 text-sm font-medium" aria-label="Primary Navigation">
       <a href="${BASE_PATH}docs/" class="text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-teal-500 rounded px-1" data-lang-en="Documentation" data-lang-bn="ডকুমেন্টেশন">Documentation</a>
       <a href="${BASE_PATH}docs/integrations/" class="text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-teal-500 rounded px-1" data-lang-en="SDKs" data-lang-bn="SDK তালিকা">SDKs</a>
+      <a href="${BASE_PATH}docs/demo/" class="text-secondary hover:text-primary rounded px-1" data-lang-en="Demo" data-lang-bn="ডেমো">Demo</a>
     </nav>
 
     <!-- Controls: Language, Theme, GitHub -->
@@ -99,26 +89,26 @@ const navbarHtml = `
       </button>
 
       <!-- Theme Toggle -->
-      <button id="theme-toggle-btn" type="button" class="p-2 rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors" aria-label="Toggle Theme">
+      <button id="theme-toggle-btn" type="button" class="p-2 rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors" aria-label="Dark mode" aria-pressed="false">
         <!-- Sun (visible in dark) -->
-        <svg class="w-4 h-4 hidden dark:block text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-4 h-4 hidden dark:block text-teal-400" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
         </svg>
         <!-- Moon (visible in light) -->
-        <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-4 h-4 block dark:hidden text-slate-700" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
         </svg>
       </button>
 
       <!-- GitHub Link -->
-      <a href="https://github.com/iamtashanto/Nagad" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors" aria-label="GitHub Repository">
+      <a href="https://github.com/iamtashanto/Nagad" target="_blank" rel="noopener noreferrer" class="hidden md:block p-2 rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors" aria-label="GitHub Repository">
         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
           <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
         </svg>
       </a>
 
       <!-- Mobile Menu Toggle -->
-      <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-lg border border-subtle bg-surface text-secondary" aria-label="Open mobile menu" aria-expanded="false">
+      <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-lg border border-subtle bg-surface text-secondary" aria-label="Navigation menu" aria-controls="mobile-menu" aria-expanded="false">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
         </svg>
@@ -127,10 +117,13 @@ const navbarHtml = `
   </div>
 
   <!-- Mobile Dropdown -->
-  <div id="mobile-menu" class="hidden md:hidden border-b border-subtle bg-surface px-4 pt-2 pb-4 space-y-2">
+  <nav id="mobile-menu" hidden aria-label="Mobile navigation" class="md:hidden border-b border-subtle bg-surface px-4 pt-2 pb-4 space-y-2">
     <a href="${BASE_PATH}docs/" class="block px-3 py-2 rounded-md text-base font-medium text-secondary hover:bg-surface-elevated" data-lang-en="Documentation" data-lang-bn="ডকুমেন্টেশন">Documentation</a>
-    <a href="${BASE_PATH}docs/changelog/" class="block px-3 py-2 rounded-md text-base font-medium text-secondary hover:bg-surface-elevated" data-lang-en="Changelog" data-lang-bn="পরিবর্তন তালিকা">Changelog</a>
-  </div>
+    <a href="${BASE_PATH}docs/integrations/" class="block px-3 py-2 rounded-md text-base font-medium text-secondary hover:bg-surface-elevated" data-lang-en="SDK integrations" data-lang-bn="SDK ইন্টিগ্রেশন">SDK integrations</a>
+    <a href="${BASE_PATH}docs/demo/" class="block px-3 py-2 rounded-md text-base font-medium text-secondary hover:bg-surface-elevated" data-lang-en="Demo payment" data-lang-bn="ডেমো পেমেন্ট">Demo payment</a>
+    <a href="${BASE_PATH}docs/status/" class="block px-3 py-2 rounded-md text-base font-medium text-secondary hover:bg-surface-elevated" data-lang-en="Feature status" data-lang-bn="ফিচারের অবস্থা">Feature status</a>
+    <a href="https://github.com/iamtashanto/Nagad" class="block px-3 py-2 rounded-md text-base font-medium text-secondary hover:bg-surface-elevated">GitHub</a>
+  </nav>
 </header>
 `;
 
@@ -145,11 +138,11 @@ const footerHtml = `
           <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm">N</div>
           <span class="text-lg font-bold tracking-tight text-primary font-mono">nagad-sdk</span>
         </div>
-        <p class="text-sm text-secondary max-w-md" data-lang-en="An open-source, MIT-licensed TypeScript SDK for Nagad payments in Bangladesh. Designed for dead-simple developer setup, zero runtime dependencies, and bulletproof security." data-lang-bn="বাংলাদেশে নগদ পেমেন্টের জন্য একটি ওপেন-সোর্স, এমআইটি লাইসেন্সযুক্ত টাইপস্ক্রিপ্ট এসডিকে। সহজ সেটআপ, শূন্য ডিপেন্ডেন্সি এবং সর্বোচ্চ নিরাপত্তার জন্য নির্মিত।">
-          An open-source, MIT-licensed TypeScript SDK for Nagad payments in Bangladesh. Designed for dead-simple developer setup, zero runtime dependencies, and bulletproof security.
+        <p class="text-sm text-secondary max-w-md" data-lang-en="Open-source SDKs for Nagad hosted checkout, session storage, and server-side payment verification." data-lang-bn="নগদ হোস্টেড চেকআউট, সেশন সংরক্ষণ ও সার্ভারে পেমেন্ট যাচাইয়ের জন্য ওপেন-সোর্স SDK।">
+          Open-source SDKs for Nagad hosted checkout, session storage, and server-side payment verification.
         </p>
         <div class="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 text-amber-800 dark:text-amber-200 text-xs leading-relaxed max-w-md">
-          <strong class="font-semibold" data-lang-en="⚠️ Disclaimer:" data-lang-bn="⚠️ অস্বীকৃতি:">⚠️ Disclaimer:</strong>
+          <strong class="font-semibold" data-lang-en="Independent SDK" data-lang-bn="স্বাধীন SDK">Independent SDK</strong>
           <span data-lang-en=" This is an independent, community-driven open-source project. It is not affiliated with, sponsored by, or endorsed by Nagad, Third Wave Technologies Limited, or the Bangladesh Post Office." data-lang-bn=" এটি একটি স্বাধীন, কমিউনিটি ওপেন-সোর্স প্রকল্প। এটি নগদ, থার্ড ওয়েভ টেকনোলজিস লিমিটেড বা বাংলাদেশ ডাক বিভাগের সাথে অনুমোদিত বা সংশ্লিষ্ট নয়।">
             This is an independent, community-driven open-source project. It is not affiliated with, sponsored by, or endorsed by Nagad, Third Wave Technologies Limited, or the Bangladesh Post Office.
           </span>
@@ -221,14 +214,10 @@ function buildHomePage() {
   <!-- Favicon placeholder (pure SVG) -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230D9488'/><text x='50%' y='65%' font-size='60' font-weight='bold' fill='white' text-anchor='middle'>N</text></svg>">
 
+  ${themeBootstrap}
   <link rel="stylesheet" href="${BASE_PATH}css/output.css">
-  ${inlineThemeScript}
 </head>
 <body class="antialiased selection:bg-teal-500/20 selection:text-teal-400">
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-teal-600 focus:text-white focus:rounded-md">
-    Skip to main content
-  </a>
-
   ${navbarHtml}
 
   <!-- Release notice -->
@@ -239,7 +228,7 @@ function buildHomePage() {
     </div>
   </aside>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <!-- Hero Section -->
     <section class="relative pt-20 pb-24 overflow-hidden">
       <!-- Glow effect -->
@@ -257,10 +246,10 @@ function buildHomePage() {
         <!-- Pre-release Install Box -->
         <div class="mt-10 max-w-xl mx-auto">
           <div class="rounded-2xl border border-subtle bg-surface shadow-card p-3 sm:p-4 text-left">
-            <div class="flex items-center justify-between pb-3 border-b border-subtle">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-subtle">
               <!-- PM Tabs -->
               <div class="flex space-x-1" role="group" aria-label="Package Manager">
-                <button type="button" data-pm="pnpm" aria-pressed="true" class="px-2.5 py-1 text-xs font-medium rounded-md border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300">pnpm</button>
+                <button type="button" data-pm="pnpm" aria-pressed="true" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">pnpm</button>
                 <button type="button" data-pm="npm" aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">npm</button>
                 <button type="button" data-pm="yarn" aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">yarn</button>
                 <button type="button" data-pm="bun" aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">bun</button>
@@ -272,10 +261,10 @@ function buildHomePage() {
 
             <!-- Install snippets -->
             <div class="mt-3 flex items-center justify-between font-mono text-sm px-2 py-1.5 rounded-lg bg-surface-elevated">
-              <span id="install-pnpm" data-pm-snippet="pnpm" class="text-primary truncate">pnpm add nagad-server nagad-client</span>
-              <span id="install-npm" data-pm-snippet="npm" class="text-primary truncate hidden">npm install nagad-server nagad-client</span>
-              <span id="install-yarn" data-pm-snippet="yarn" class="text-primary truncate hidden">yarn add nagad-server nagad-client</span>
-              <span id="install-bun" data-pm-snippet="bun" class="text-primary truncate hidden">bun add nagad-server nagad-client</span>
+              <span id="install-pnpm" data-pm-snippet="pnpm" class="text-primary min-w-0 break-words">pnpm add nagad-server nagad-client</span>
+              <span id="install-npm" data-pm-snippet="npm" class="text-primary min-w-0 break-words hidden">npm install nagad-server nagad-client</span>
+              <span id="install-yarn" data-pm-snippet="yarn" class="text-primary min-w-0 break-words hidden">yarn add nagad-server nagad-client</span>
+              <span id="install-bun" data-pm-snippet="bun" class="text-primary min-w-0 break-words hidden">bun add nagad-server nagad-client</span>
 
               <button type="button" data-install-copy data-copy-target="install-pnpm" class="ml-2 p-1.5 rounded hover:bg-surface text-secondary transition-colors shrink-0" aria-label="Copy install command">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,13 +277,14 @@ function buildHomePage() {
 
         <!-- Action CTAs -->
         <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="${BASE_PATH}docs/demo/" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Try a demo payment" data-lang-bn="ডেমো পেমেন্ট করুন">
+          <a href="${BASE_PATH}assets/demo/index.html" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Try a demo payment" data-lang-bn="ডেমো পেমেন্ট করুন">
             Try a demo payment
           </a>
           <a href="${BASE_PATH}docs/concepts/" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-subtle bg-surface hover:bg-surface-elevated text-primary font-medium transition-colors" data-lang-en="Explore Payment Flow" data-lang-bn="পেমেন্ট ফ্লো দেখুন">
             Explore Payment Flow
           </a>
         </div>
+        <p class="mt-4 text-sm text-muted" data-lang-en="The demo runs in your browser without merchant credentials or real funds." data-lang-bn="মার্চেন্ট ক্রেডেনশিয়াল বা আসল টাকা ছাড়াই ব্রাউজারে ডেমো চালান।">The demo runs in your browser without merchant credentials or real funds.</p>
       </div>
     </section>
 
@@ -359,8 +349,8 @@ function buildHomePage() {
               <h3 class="text-xl font-bold text-primary" data-lang-en="2. Node.js RSA PKCS#1 v1.5 Compatibility (CVE-2023-46809)" data-lang-bn="২. নোড জেএস RSA PKCS#1 v1.5 ক্রিপ্টো সামঞ্জস্য">
                 2. Node.js RSA PKCS#1 v1.5 Compatibility (CVE-2023-46809)
               </h3>
-              <p class="text-sm text-secondary mt-3 leading-relaxed" data-lang-en="Nagad uses RSA PKCS#1 v1.5 padding to encrypt sensitive response payloads. Node.js builds on OpenSSL 3.0 (observed on Node 18.20 and 20.20) refuse RSA PKCS#1 v1.5 private-key decryption since the Marvin-attack fix. nagad-server detects this at startup and switches to its own BigInt decryption automatically; Node 22 and 24 use node:crypto." data-lang-bn="নগদ তাদের সেনসিটিভ রেসপন্স ডাটা এনক্রিপ্ট করার জন্য RSA PKCS#1 v1.5 প্যাডিং ব্যবহার করে। নোড জেএস ২০+ সংস্করণে মার্ভিন অ্যাটাক প্রতিহত করতে ওপেনএসএসএল প্যাডিং যাচাইকরণ আরও কঠোর করেছে। nagad-server চাবির ফরম্যাট ঠিক রেখে নিরাপদ ডিক্রিপশন পরিচালনা করে যাতে ডেভেলপারদের লো-লেভেল ক্রিপ্টো জটিলতায় পড়তে না হয়।">
-                Nagad uses RSA PKCS#1 v1.5 padding to encrypt sensitive response payloads. Starting in Node.js 20 and 21, OpenSSL mitigations against Marvin timing attacks introduced stricter PKCS#1 padding validations that can cause silent decryption mismatches if keys or ciphertext boundaries differ slightly. <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-surface-elevated text-primary">nagad-server</code> handles key format normalization and safe PKCS#1 decryption under Node.js runtime crypto, isolating developers from OpenSSL subtleties.
+              <p class="text-sm text-secondary mt-3 leading-relaxed" data-lang-en="Nagad encrypts sensitive responses with RSA PKCS#1 v1.5. If your Node.js runtime disables this decryption mode, nagad-server uses its JavaScript fallback. Check the feature status for gateway validation details." data-lang-bn="কিছু Nagad এনক্রিপ্টেড রেসপন্সের জন্য RSA PKCS#1 v1.5 লাগে। এই ডিক্রিপশন নোড রানটাইমে বন্ধ থাকলে SDK স্বয়ংক্রিয়ভাবে JavaScript বিকল্প ব্যবহার করে। গেটওয়ে যাচাইয়ের তথ্য ফিচার স্ট্যাটাসে দেখুন।">
+                Nagad encrypts sensitive responses with RSA PKCS#1 v1.5. If your Node.js runtime disables this decryption mode, nagad-server uses its JavaScript fallback. Check the feature status for gateway validation details.
               </p>
             </div>
             <div class="mt-6 pt-4 border-t border-subtle text-xs text-muted flex items-center space-x-2">
@@ -386,7 +376,7 @@ function buildHomePage() {
         </div>
 
         <!-- Interactive Diagram Box -->
-        <div class="rounded-2xl border border-subtle bg-surface p-6 sm:p-10 shadow-card overflow-x-auto">
+        <div class="rounded-2xl border border-subtle bg-surface p-6 sm:p-10 shadow-card overflow-x-auto" tabindex="0">
           <div class="min-w-[700px] flex flex-col space-y-6">
             <!-- Diagram Steps -->
             <div class="grid grid-cols-4 gap-4 text-center font-mono text-xs pb-4 border-b border-subtle">
@@ -436,22 +426,21 @@ function buildHomePage() {
     <section class="py-16 bg-surface-elevated/30 border-t border-subtle">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-10">
-          <span class="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">Clean Developer Experience</span>
-          <h2 class="text-2xl sm:text-3xl font-bold text-primary mt-2">10-Line Integration Architecture</h2>
-          <p class="text-sm text-secondary mt-2">Designed to fit cleanly in modern web frameworks with zero boilerplate.</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-primary mt-2">Integration examples</h2>
+          <p class="text-sm text-secondary mt-2">Explore server setup and client checkout examples for your framework.</p>
         </div>
 
         <div class="max-w-4xl mx-auto rounded-2xl border border-subtle bg-surface shadow-card overflow-hidden" data-tabs-group>
           <!-- Framework Navigation Tabs -->
           <div class="flex border-b border-subtle bg-surface-elevated px-4 pt-3 overflow-x-auto space-x-2" role="group" aria-label="Quickstart examples">
-            <button type="button" data-tab-target="tab-express" aria-pressed="true" class="px-3.5 py-2 text-xs font-medium border-b-2 border-teal-500 text-teal-700 dark:text-teal-400 active-tab focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">Node / Express</button>
+            <button type="button" data-tab-target="tab-express" aria-pressed="true" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">Node / Express</button>
             <button type="button" data-tab-target="tab-next" aria-pressed="false" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">Next.js App Router</button>
             <button type="button" data-tab-target="tab-react" aria-pressed="false" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">React Hook</button>
             <button type="button" data-tab-target="tab-rn" aria-pressed="false" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">React Native WebView</button>
           </div>
 
           <!-- Code Snippet Panels -->
-          <div class="p-6 font-mono text-xs leading-relaxed overflow-x-auto">
+          <div class="p-6 font-mono text-xs leading-relaxed overflow-x-auto" tabindex="0">
             <!-- Express Tab -->
             <div data-tab-panel="tab-express">
               <pre class="text-secondary"><span class="text-teal-700 dark:text-teal-400 font-bold">import</span> { createNagad } <span class="text-teal-700 dark:text-teal-400 font-bold">from</span> <span class="text-emerald-700 dark:text-emerald-400">'nagad-server'</span>;
@@ -636,18 +625,18 @@ function build404Page() {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404: Page Not Found — nagad-sdk</title>
   <meta name="robots" content="noindex, nofollow">
+  ${themeBootstrap}
   <link rel="stylesheet" href="${BASE_PATH}css/output.css">
-  ${inlineThemeScript}
 </head>
 <body class="antialiased min-h-screen flex flex-col justify-between">
   ${navbarHtml}
 
-  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center flex flex-col items-center justify-center">
+  <main id="main-content" tabindex="-1" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center flex flex-col items-center justify-center">
     <div class="w-16 h-16 rounded-2xl bg-teal-500/10 text-teal-700 dark:text-teal-400 flex items-center justify-center font-mono font-bold text-2xl border border-teal-500/20 mb-6">
       404
     </div>
     <h1 class="text-3xl sm:text-4xl font-extrabold text-primary" data-lang-en="Page Not Found" data-lang-bn="পৃষ্ঠাটি পাওয়া যায়নি">Page Not Found</h1>
-    <p class="mt-4 text-sm text-secondary max-w-md" data-lang-en="The requested page could not be located. If you followed a link from the documentation, please open an issue so we can fix it." data-lang-bn="অনুরোধ করা পৃষ্ঠাটি পাওয়া যায়নি। আপনি যদি কোনো লিংকে ক্লিক করে থাকেন, তবে ফেজ সি ও ডি গাইডগুলো প্রকাশের জন্য অপেক্ষা করুন।">
+    <p class="mt-4 text-sm text-secondary max-w-md" data-lang-en="The requested page could not be located. If you followed a link from the documentation, please open an issue so we can fix it." data-lang-bn="অনুরোধ করা পৃষ্ঠাটি পাওয়া যায়নি। ডকুমেন্টেশনের কোনো লিংক থেকে এখানে এসে থাকলে, GitHub-এ একটি ইস্যু খুলে আমাদের জানান।">
       The requested page could not be located. If you followed a link from the documentation, please open an issue so we can fix it.
     </p>
     <div class="mt-8">
@@ -682,7 +671,7 @@ const escapeHtml = (v) =>
     .replace(/"/g, "&quot;");
 
 function statusTableHtml() {
-  return `<div class="overflow-x-auto"><table><thead><tr><th>Feature</th><th>Package</th><th>Status</th><th>Evidence</th></tr></thead><tbody>${Object.values(
+  return `<div class="overflow-x-auto" tabindex="0"><table><thead><tr><th>Feature</th><th>Package</th><th>Status</th><th>Evidence</th></tr></thead><tbody>${Object.values(
     statusData.features,
   )
     .map(
@@ -693,7 +682,7 @@ function statusTableHtml() {
 }
 
 function errorTableHtml() {
-  return `<div class="overflow-x-auto"><table><thead><tr><th>Nagad code</th><th>SDK error class</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>${errorCodes
+  return `<div class="overflow-x-auto" tabindex="0"><table><thead><tr><th>Nagad code</th><th>SDK error class</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>${errorCodes
     .map(
       (e) =>
         `<tr><td><code>${escapeHtml(e.code)}</code></td><td><code>${escapeHtml(e.errorClass)}</code></td><td>${escapeHtml(e.meaning)}</td><td>${escapeHtml(e.fix)}</td></tr>`,
@@ -725,6 +714,8 @@ function slugify(t) {
 function renderMarkdown(body) {
   const toc = [];
   const renderer = new marked.Renderer();
+  renderer.checkbox = ({ checked }) =>
+    `<span aria-hidden="true">${checked ? "☑" : "☐"}</span><span class="sr-only">${checked ? "Complete" : "To do"}: </span> `;
   renderer.heading = function ({ tokens, depth }) {
     const text = this.parser.parseInline(tokens);
     const id = slugify(text);
@@ -734,11 +725,11 @@ function renderMarkdown(body) {
   };
   renderer.code = function ({ text, lang }) {
     const cls = lang ? ` class="language-${escapeHtml(lang)}"` : "";
-    return `<pre class="code-block"><code${cls}>${escapeHtml(text)}</code></pre>\n`;
+    return `<pre class="code-block" tabindex="0"><code${cls}>${escapeHtml(text)}</code></pre>\n`;
   };
   const baseTable = renderer.table.bind(renderer);
   renderer.table = function (token) {
-    return `<div class="overflow-x-auto">${baseTable(token)}</div>`;
+    return `<div class="overflow-x-auto" tabindex="0">${baseTable(token)}</div>`;
   };
   let html = marked.parse(
     body
@@ -791,13 +782,17 @@ function buildDocs() {
             .join("")}</ul></div>`,
       )
       .join("");
-    const tocHtml = toc.length
-      ? `<nav aria-label="On this page" class="hidden xl:block w-56 shrink-0"><div class="sticky top-24 text-sm"><p class="text-xs font-semibold uppercase tracking-wide text-muted mb-2">On this page</p><ul class="space-y-1">${toc
-          .map(
-            (t) =>
-              `<li class="${t.depth === 3 ? "pl-3" : ""}"><a class="text-secondary hover:text-primary" href="#${t.id}">${t.text}</a></li>`,
-          )
-          .join("")}</ul></div></nav>`
+    const tocLinks = toc
+      .map(
+        (heading) =>
+          `<li class="${heading.depth === 3 ? "pl-3" : ""}"><a class="block py-1 text-secondary hover:text-primary" href="#${heading.id}">${heading.text}</a></li>`,
+      )
+      .join("");
+    const tocHtml = tocLinks
+      ? `<nav aria-label="On this page" class="hidden xl:block w-56 shrink-0"><div class="sticky text-sm"><p class="text-xs font-semibold uppercase tracking-wide text-muted mb-2">On this page</p><ul>${tocLinks}</ul></div></nav>`
+      : "";
+    const mobileToc = tocLinks
+      ? `<details class="xl:hidden mb-6 rounded-lg border border-subtle p-3"><summary class="cursor-pointer text-sm font-semibold">On this page</summary><ul class="mt-2 text-sm">${tocLinks}</ul></details>`
       : "";
     const canonical = `${siteRoot}docs/${doc.slug === "index" ? "" : doc.slug + "/"}`;
     const page = `<!DOCTYPE html>
@@ -810,20 +805,25 @@ function buildDocs() {
   <link rel="canonical" href="${canonical}">
   ${robotsMeta}
   ${analytics}
-  <meta property="og:type" content="article">
-  <meta property="og:title" content="${escapeHtml(doc.title)}">
+  ${docMetadata(siteRoot, canonical, doc)}
+  <meta property="og:type" content="${doc.slug === "index" ? "website" : "article"}">
+  <meta property="og:title" content="${escapeHtml(doc.title)} — Nagad SDK">
   <meta property="og:description" content="${escapeHtml(doc.description)}">
   <meta property="og:url" content="${canonical}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="${siteRoot}assets/social.png">
+  <meta property="og:image:alt" content="Nagad Payment SDK for JavaScript, TypeScript, Python, PHP, Go and Rust">
+  ${themeBootstrap}
   <link rel="stylesheet" href="${BASE_PATH}css/output.css">
   <link rel="stylesheet" href="${BASE_PATH}css/docs.css">
-  ${inlineThemeScript}
 </head>
 <body class="antialiased min-h-screen flex flex-col">
   ${navbarHtml}
   <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex gap-8">
     <aside class="hidden lg:block w-60 shrink-0" aria-label="Documentation"><div class="sticky top-24">${nav}</div></aside>
-    <main id="main-content" class="min-w-0 flex-1">
+    <main id="main-content" class="min-w-0 flex-1" tabindex="-1">
       <details class="lg:hidden mb-6 rounded-lg border border-subtle p-3"><summary class="cursor-pointer text-sm font-semibold">Documentation menu</summary><div class="mt-3">${nav}</div></details>
+      ${mobileToc}
       <article class="docs-prose" lang="en">${html}</article>
       <p class="mt-10 text-xs text-muted">Found a mistake? <a class="underline" href="https://github.com/iamtashanto/Nagad/edit/main/website/docs/${doc.slug}.md">Edit this page on GitHub</a>. Unofficial community project, not affiliated with Nagad or Third Wave Technologies Ltd.</p>
     </main>
@@ -889,7 +889,18 @@ const demoAssets = path.resolve(rootDir, "../packages/nagad-server/demo");
 const demoOutput = path.join(distDir, "assets", "demo");
 fs.mkdirSync(demoOutput, { recursive: true });
 for (const asset of ["index.html", "app.js", "style.css"]) {
-  fs.copyFileSync(path.join(demoAssets, asset), path.join(demoOutput, asset));
+  if (asset === "index.html") {
+    const demo = fs.readFileSync(path.join(demoAssets, asset), "utf8");
+    const theme =
+      themeBootstrap +
+      "<style>:root:not(.dark){color-scheme:light}:root.dark{color-scheme:dark}</style>";
+    fs.writeFileSync(
+      path.join(demoOutput, asset),
+      demo.replace("<title>", theme + "<title>"),
+    );
+  } else {
+    fs.copyFileSync(path.join(demoAssets, asset), path.join(demoOutput, asset));
+  }
 }
 buildHomePage();
 build404Page();

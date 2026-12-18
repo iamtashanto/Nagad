@@ -1,34 +1,39 @@
-/**
- * Copy to Clipboard with Visual Confirmation
- */
-
 export function initCopyButtons() {
-  document.querySelectorAll("[data-copy-target]").forEach((button) => {
+  const buttons = document.querySelectorAll("[data-copy-target]");
+  if (!buttons.length) return;
+
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  status.className = "sr-only";
+  document.querySelector("main").append(status);
+
+  buttons.forEach((button) => {
+    const original = button.innerHTML;
+    let reset;
     button.addEventListener("click", async () => {
-      const targetId = button.getAttribute("data-copy-target");
-      const targetEl = document.getElementById(targetId);
-      if (!targetEl) return;
+      const target = document.getElementById(button.dataset.copyTarget);
+      if (!target) return;
 
-      const text = targetEl.textContent.trim();
+      let message;
       try {
-        await navigator.clipboard.writeText(text);
-
-        const originalHtml = button.innerHTML;
-        button.innerHTML = `
-          <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-          </svg>
-          <span class="text-xs text-teal-400 font-medium">Copied!</span>
-        `;
-        button.classList.add("bg-teal-500/10");
-
-        setTimeout(() => {
-          button.innerHTML = originalHtml;
-          button.classList.remove("bg-teal-500/10");
-        }, 2000);
-      } catch (err) {
-        console.error("Failed to copy to clipboard", err);
+        await navigator.clipboard.writeText(target.textContent.trim());
+        message = "Copied";
+      } catch {
+        const selection = window.getSelection();
+        const code = document.createRange();
+        code.selectNodeContents(target);
+        selection?.removeAllRanges();
+        selection?.addRange(code);
+        message = "Code selected. Copy it manually.";
       }
+
+      button.textContent = message;
+      status.textContent = message;
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        button.innerHTML = original;
+        status.textContent = "";
+      }, 2200);
     });
   });
 }
