@@ -15,37 +15,41 @@ export function createWebViewNavigationHandler(
   options: ReactNativeCheckoutOptions,
 ) {
   const machine = createNagadCheckout(options);
-  const callbackUrlBase = options.callbackUrl.replace(/[?#].*$/, "");
+  const expectedCallback = new URL(options.callbackUrl);
+  let lastCallback: string | undefined;
 
   const handleIntercept = (currentUrl: string): boolean => {
-    if (currentUrl.startsWith(callbackUrlBase)) {
-      try {
-        const urlObj = new URL(currentUrl);
-        machine.handleCallback(urlObj.searchParams);
-      } catch {
-        const query = currentUrl.split("?")[1] || "";
-        machine.handleCallback(query);
-      }
-      return false; // Stop navigation
+    let current: URL;
+    try {
+      current = new URL(currentUrl);
+    } catch {
+      return false;
     }
 
-    // Optional domain allowlist check
-    if (options.allowedHosts && options.allowedHosts.length > 0) {
-      try {
-        const host = new URL(currentUrl).hostname.toLowerCase();
-        const isAllowed = options.allowedHosts.some(
-          (h) =>
-            host === h.toLowerCase() || host.endsWith("." + h.toLowerCase()),
-        );
-        if (!isAllowed) {
-          return false; // Block untrusted external navigation
-        }
-      } catch {
-        return false;
+    let matchesRequiredQuery = true;
+    expectedCallback.searchParams.forEach((value, key) => {
+      if (!current.searchParams.getAll(key).includes(value)) matchesRequiredQuery = false;
+    });
+    if (matchesRequiredQuery && current.protocol === expectedCallback.protocol &&
+        current.host === expectedCallback.host &&
+        current.pathname === expectedCallback.pathname &&
+        !current.username && !current.password) {
+      if (lastCallback !== current.search) {
+        lastCallback = current.search;
+        machine.handleCallback(current.searchParams);
       }
+      return false;
     }
 
-    return true; // Allow navigation
+    if (options.allowedHosts?.length) {
+      const host = current.hostname.toLowerCase();
+      return options.allowedHosts.some((allowed) => {
+        const domain = allowed.toLowerCase();
+        return host === domain || host.endsWith("." + domain);
+      });
+    }
+
+    return true;
   };
 
   return {

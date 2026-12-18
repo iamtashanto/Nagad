@@ -20,5 +20,5 @@ Generated from the same data as the website and the READMEs. **Stable** would me
 | Node.js 18 | Smoke-tested (full create and verify) by script; vitest itself needs Node 20+ |
 | Node.js 18, 20 crypto | Automatic pure-JS decryption fallback, tested |
 | macOS, Windows | Not in CI |
-| Cloudflare Workers, Vercel Edge | Not supported |
+| Edge runtimes | Fetch-only bridge client tested in a V8 Edge VM; direct gateway transport runs on Node.js |
 | Live Nagad sandbox or production | Not run by the maintainers |

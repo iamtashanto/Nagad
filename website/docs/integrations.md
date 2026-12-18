@@ -37,7 +37,7 @@ Prepare a current Node.js LTS runtime and a Redis instance. Run one bridge per m
 From your bridge deployment directory, install the published server package and Redis client.
 
 ```sh
-npm install nagad-server@0.1.2 ioredis@5
+npm install nagad-server@0.1.4 ioredis@5
 cp node_modules/nagad-server/bridge/env.example .env.bridge
 # Fill .env.bridge with the merchant settings below.
 node --env-file=.env.bridge node_modules/nagad-server/bridge/start.mjs

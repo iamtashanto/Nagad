@@ -1,6 +1,6 @@
 {
-  "version": "0.1.1",
-  "releaseStage": "first-release",
+  "version": "0.1.4",
+  "releaseStage": "beta",
   "evidenceLevels": {
     "stable": "Verified against the live gateway and covered by automated tests.",
     "beta": "Covered by automated tests (and a real Redis in CI where relevant). Not validated against the live gateway.",
@@ -27,7 +27,7 @@
       "name": "Payment Verification (/verify/payment)",
       "status": "experimental",
       "package": "nagad-server",
-      "notes": "Mandatory server-to-server callback verification comparing order ID, amount, and signature.",
+      "notes": "Checks the gateway response against the saved payment reference, merchant order and amount before confirming payment. RSA signatures protect the checkout handshake.",
       "evidence": "automated tests against the local simulator incl. tampered amount, order id and merchant id; NOT TESTED against the live gateway"
     },
     "payment_status_check": {
@@ -35,7 +35,7 @@
       "status": "experimental",
       "package": "nagad-server",
       "notes": "Server-side inquiry by paymentReferenceId with automated PII masking.",
-      "evidence": "automated tests against the local simulator"
+      "evidence": "local pending and completed inquiry tests; rejects HTTP errors, missing status and mismatched references"
     },
     "crypto_provider_node": {
       "name": "Native Node.js Crypto Provider (OpenSSL 3)",
@@ -49,7 +49,7 @@
       "status": "experimental",
       "package": "nagad-server",
       "notes": "Optional signature algorithm (signatureAlgorithm: \"SHA1\") for accounts that Nagad configured for SHA-1.",
-      "evidence": "unit tests only; not validated with a real SHA-1 account"
+      "evidence": "signed local initialize, complete, inquiry and verify flow with SHA-1; merchant SHA-1 account validation pending"
     },
     "crypto_purejs_fallback": {
       "name": "Pure-JS PKCS#1 v1.5 decryption (automatic fallback)",
@@ -77,7 +77,7 @@
       "status": "beta",
       "package": "nagad-server",
       "notes": "Atomic Lua transitions, configurable TTLs, and 7-day replay prevention tombstones.",
-      "evidence": "automated tests against the local simulator with a real Redis service in CI"
+      "evidence": "real Redis tests cover concurrent reservations and claims, stale scanning, index retention and fulfillment tombstones"
     },
     "session_store_kv_rest": {
       "name": "Upstash / Generic KV Session Store",
@@ -119,7 +119,7 @@
       "status": "experimental",
       "package": "nagad-client",
       "notes": "In-app WebView checkout with hardware back-button and deep-link handling.",
-      "evidence": "callback interception tested without a device; NOT TESTED on a physical device"
+      "evidence": "automated tests and Android emulator WebView smoke test; physical device and live gateway tests pending"
     },
     "vue_composable": {
       "name": "Vue 3 Composable (useNagad)",
@@ -137,10 +137,10 @@
     },
     "mock_simulator": {
       "name": "Local Test Simulator & Throwaway Key Generator",
-      "status": "experimental",
-      "package": "nagad-simulator",
-      "notes": "Zero-dependency HTTP simulator for deterministic CI and offline development.",
-      "evidence": "used by the test-suite; not published to npm"
+      "status": "beta",
+      "package": "nagad-server",
+      "notes": "Use nagad-demo or startNagadSimulator from nagad-server/simulator with ephemeral RSA keys.",
+      "evidence": "simulated approvals, declines, cancellation and SHA-1/SHA-256 create, inquiry and verify"
     },
     "refund": {
       "name": "Programmatic Refund API",
@@ -165,10 +165,10 @@
     },
     "proxy_egress": {
       "name": "Forward-proxy egress (fixed IP)",
-      "status": "experimental",
+      "status": "beta",
       "package": "nagad-server",
       "notes": "createForwardProxyFetch for serverless platforms that need a whitelisted static IP.",
-      "evidence": "unit tests; NOT TESTED against a real proxy"
+      "evidence": "local CONNECT proxy and TLS destination integration tests, including credential isolation, certificate checks and cancellation"
     },
     "svelte_binding": {
       "name": "Svelte store",
@@ -192,12 +192,26 @@
       "evidence": "tests inside real Koa through create and verify"
     },
     "other_adapters": {
-      "name": "Remix, SvelteKit, Astro, Nitro and Nest adapters",
+      "name": "Remix, SvelteKit and Astro adapters",
       "status": "experimental",
       "package": "nagad-server",
       "notes": "Thin wrappers over the web-standard handler.",
-      "evidence": "Remix, SvelteKit and Astro: Request/Response tests; Nitro and Nest: NOT TESTED in a real framework"
+      "evidence": "web-standard Request/Response integration tests"
+    },
+    "nest_nitro": {
+      "name": "NestJS and Nitro (H3) Node adapters",
+      "status": "beta",
+      "package": "nagad-server",
+      "notes": "Thin adapters around the SDK checkout handler on Node.",
+      "evidence": "real NestJS Express and H3 servers tested through create, verify and unknown-reference handling"
+    },
+    "edge_bridge": {
+      "name": "Edge checkout through a private merchant bridge",
+      "status": "beta",
+      "package": "nagad-server",
+      "notes": "Fetch-only export at nagad-server/bridge-client. The merchant bridge keeps the gateway keys and RSA on Node.js.",
+      "evidence": "V8 Edge VM tests for create and verify, with response identity validation and redirect protection"
     }
   },
-  "lastUpdated": "2026-10-27"
+  "lastUpdated": "2026-12-18"
 }

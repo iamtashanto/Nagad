@@ -1,144 +1,119 @@
 import http from "node:http";
 import https from "node:https";
-import { URL } from "node:url";
+import { isIP } from "node:net";
+import tls from "node:tls";
 
 export interface ForwardProxyOptions {
-  /** Forward proxy URL, e.g. "http://proxy.internal:8080" */
+  /** HTTP CONNECT proxy URL, such as http://proxy.internal:8080. */
   proxyUrl: string;
-  /** Optional proxy authentication header */
+  /** Optional Proxy-Authorization header sent only to the proxy. */
   proxyAuth?: string;
+  /** Trusted CA certificates for the HTTPS destination, using Node TLS semantics. */
+  ca?: tls.ConnectionOptions["ca"];
 }
 
-/**
- * Creates a fetch implementation that tunnels outbound requests through a forward proxy.
- * Crucial for serverless environments (AWS Lambda, Vercel, Render) where outbound traffic
- * must originate from a fixed, whitelisted static IP address.
- */
+/** Opens one HTTP CONNECT tunnel per fetch and validates TLS at the destination. */
 export function createForwardProxyFetch(
   options: ForwardProxyOptions | string,
 ): typeof globalThis.fetch {
-  const proxyUrlStr = typeof options === "string" ? options : options.proxyUrl;
-  const proxyUrl = new URL(proxyUrlStr);
-  const proxyAuth = typeof options === "object" ? options.proxyAuth : undefined;
+  const config = typeof options === "string" ? { proxyUrl: options } : options;
+  const proxy = new URL(config.proxyUrl);
+  if (
+    proxy.protocol !== "http:" || proxy.username || proxy.password ||
+    proxy.pathname !== "/" || proxy.search || proxy.hash
+  ) {
+    throw new TypeError("Expected an HTTP CONNECT proxy origin. Pass authentication via proxyAuth.");
+  }
 
-  return async function proxiedFetch(
-    input: RequestInfo | URL,
-    init?: RequestInit,
-  ): Promise<Response> {
-    const targetUrl = new URL(input.toString());
-
-    if (init?.signal?.aborted) {
-      return Promise.reject(
-        new DOMException("The operation was aborted", "AbortError"),
-      );
+  return async (input, init) => {
+    const request = new Request(input, init);
+    const target = new URL(request.url);
+    if (target.protocol !== "https:") {
+      throw new TypeError("Forward proxy requests require an HTTPS destination.");
+    }
+    request.signal.throwIfAborted();
+    const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
+    request.signal.throwIfAborted();
+    const headers = request.headers;
+    headers.delete("proxy-authorization");
+    if (body && !headers.has("content-length")) {
+      headers.set("content-length", String(body.length));
     }
 
-    return new Promise((resolve, reject) => {
-      let aborted = false;
-      const onAbort = () => {
-        aborted = true;
-        connectReq.destroy();
-        reject(new DOMException("The operation was aborted", "AbortError"));
-      };
+    const upstreamHeaders: Record<string, string> = {};
+    headers.forEach((value, name) => { upstreamHeaders[name] = value; });
 
-      if (init?.signal) {
-        init.signal.addEventListener("abort", onAbort, { once: true });
-      }
-
-      // Establish HTTP CONNECT tunnel through the forward proxy
-      const connectReq = http.request({
-        host: proxyUrl.hostname,
-        port: Number(proxyUrl.port) || 80,
+    return new Promise<Response>((resolve, reject) => {
+      const destination = `${target.hostname}:${target.port || 443}`;
+      const connect = http.request(proxy, {
         method: "CONNECT",
-        path: `${targetUrl.hostname}:${targetUrl.port || 443}`,
+        path: destination,
+        signal: request.signal,
         headers: {
-          Host: `${targetUrl.hostname}:${targetUrl.port || 443}`,
-          ...(proxyAuth ? { "Proxy-Authorization": proxyAuth } : {}),
+          host: destination,
+          ...(config.proxyAuth ? { "Proxy-Authorization": config.proxyAuth } : {}),
         },
       });
-
-      connectReq.on("connect", (res, socket) => {
-        if (aborted) {
+      connect.on("error", reject);
+      connect.on("connect", (response, socket, head) => {
+        if (response.statusCode !== 200 || request.signal.aborted) {
           socket.destroy();
+          reject(request.signal.aborted ? request.signal.reason : new Error(
+            `Proxy CONNECT failed with status code ${response.statusCode}`,
+          ));
           return;
         }
+        if (head.length) socket.unshift(head);
 
-        if (res.statusCode !== 200) {
-          socket.destroy();
-          return reject(
-            new Error(
-              `Proxy CONNECT failed with status code ${res.statusCode}`,
-            ),
-          );
-        }
-
-        const agent = new https.Agent({ socket });
-        const headers: Record<string, string> = {};
-
-        if (init?.headers) {
-          if (init.headers instanceof Headers) {
-            init.headers.forEach((v, k) => {
-              headers[k] = v;
-            });
-          } else if (Array.isArray(init.headers)) {
-            init.headers.forEach(([k, v]) => {
-              headers[k] = v;
-            });
-          } else {
-            Object.assign(headers, init.headers);
-          }
-        }
-
-        const requestOptions: https.RequestOptions = {
-          hostname: targetUrl.hostname,
-          port: Number(targetUrl.port) || 443,
-          path: `${targetUrl.pathname}${targetUrl.search}`,
-          method: init?.method || "GET",
-          headers,
-          agent,
-        };
-
-        const req = https.request(requestOptions, (response) => {
-          const chunks: Buffer[] = [];
-          response.on("data", (chunk) => chunks.push(chunk));
-          response.on("end", () => {
-            const bodyBuffer = Buffer.concat(chunks);
-            const resHeaders = new Headers();
-            for (const [key, value] of Object.entries(response.headers)) {
-              if (value) {
-                if (Array.isArray(value)) {
-                  value.forEach((v) => resHeaders.append(key, v));
-                } else {
-                  resHeaders.set(key, String(value));
-                }
-              }
-            }
-
-            const webResponse = new Response(bodyBuffer, {
-              status: response.statusCode || 200,
-              statusText: response.statusMessage || "",
-              headers: resHeaders,
-            });
-
-            resolve(webResponse);
+        const hostname = target.hostname.replace(/^\[|\]$/g, "");
+        const agent = new https.Agent({ keepAlive: false });
+        // An Agent constructor's socket option does not select a connection.
+        agent.createConnection = () =>
+          tls.connect({
+            socket,
+            host: hostname,
+            servername: isIP(hostname) ? undefined : hostname,
+            ca: config.ca,
+            rejectUnauthorized: true,
           });
-          response.on("error", reject);
+
+        const upstream = https.request(target, {
+          method: request.method,
+          headers: upstreamHeaders,
+          signal: request.signal,
+          agent,
+        }, (incoming) => {
+          const chunks: Buffer[] = [];
+          incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
+          incoming.on("error", reject);
+          incoming.on("end", () => {
+            const status = incoming.statusCode ?? 502;
+            const responseHeaders = new Headers();
+            for (let i = 0; i < incoming.rawHeaders.length; i += 2) {
+              responseHeaders.append(incoming.rawHeaders[i], incoming.rawHeaders[i + 1]);
+            }
+            const noBody = request.method === "HEAD" || [204, 205, 304].includes(status);
+            try {
+              resolve(new Response(noBody ? null : Buffer.concat(chunks), {
+                status,
+                statusText: incoming.statusMessage,
+                headers: responseHeaders,
+              }));
+            } catch (error) {
+              reject(error);
+            } finally {
+              agent.destroy();
+            }
+          });
         });
-
-        req.on("error", reject);
-
-        if (init?.body) {
-          if (typeof init.body === "string" || Buffer.isBuffer(init.body)) {
-            req.write(init.body);
-          } else {
-            req.write(JSON.stringify(init.body));
-          }
-        }
-        req.end();
+        upstream.on("error", (error) => {
+          agent.destroy();
+          socket.destroy();
+          reject(error);
+        });
+        upstream.end(body);
       });
-
-      connectReq.on("error", reject);
-      connectReq.end();
+      connect.end();
     });
   };
 }

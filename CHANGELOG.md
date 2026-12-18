@@ -1,5 +1,11 @@
 # Changelog
 
+## Server 0.1.4 and client 0.1.2
+
+- Add a Fetch-only Edge bridge client and a reusable local simulator export.
+- Use the actual HTTPS CONNECT tunnel for configured proxies and strengthen Redis session transitions and payment status checks.
+- Exercise H3/Nitro and NestJS adapters, legacy SHA-1 fixtures and Android WebView callback handling.
+
 ## 0.1.3
 
 - Add a browser checkout preview and the `nagad-demo` local SDK command with simulated approval, decline and cancellation.

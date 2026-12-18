@@ -54,6 +54,8 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+        env:
+          REDIS_URL: redis://127.0.0.1:6379
       - run: node packages/nagad-server/demo/test-runtime.mjs
       # Trusted publishing (OIDC) needs a recent npm; the one bundled with Node 22 is too old.
       - name: Update npm

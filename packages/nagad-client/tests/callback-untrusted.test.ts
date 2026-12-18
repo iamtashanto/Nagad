@@ -47,6 +47,10 @@ describe("the callback URL is not proof of payment (regression)", () => {
       callbackUrl: "https://myapp.com/cb",
       onSuccess: () => success++,
     });
+    expect(handler.onShouldStartLoadWithRequest({
+      url: "https://myapp.com/cb-spoof?status=Success&payment_ref_id=FORGED",
+    })).toBe(true);
+    expect(handler.machine.getState()).toBe("idle");
     handler.onShouldStartLoadWithRequest({
       url: "https://myapp.com/cb?payment_ref_id=P1&status=Success",
     });

@@ -67,24 +67,27 @@ Pair it with [`nagad-client`](https://www.npmjs.com/package/nagad-client) on the
 | Session Initialization (/check-out/initialize) | Experimental | automated tests against the local simulator; NOT TESTED against the live gateway (sandbox access needs onboarding credentials) |
 | Order Placement & Complete (/check-out/complete) | Experimental | automated tests against the local simulator; NOT TESTED against the live gateway |
 | Payment Verification (/verify/payment) | Experimental | automated tests against the local simulator incl. tampered amount, order id and merchant id; NOT TESTED against the live gateway |
-| Payment Status Check | Experimental | automated tests against the local simulator |
+| Payment Status Check | Experimental | local pending and completed inquiry tests; rejects HTTP errors, missing status and mismatched references |
 | Native Node.js Crypto Provider (OpenSSL 3) | Beta | golden-vector tests; passes on Node 22 and 24; on Node 18.20 and 20.20 (OpenSSL 3.0) node:crypto rejects RSA PKCS#1 v1.5 decryption, so those tests are skipped there |
-| Legacy SHA1withRSA Signature Support | Experimental | unit tests only; not validated with a real SHA-1 account |
+| Legacy SHA1withRSA Signature Support | Experimental | signed local initialize, complete, inquiry and verify flow with SHA-1; merchant SHA-1 account validation pending |
 | Pure-JS PKCS#1 v1.5 decryption (automatic fallback) | Beta | tests on Node 20 (full suite) and a full create+verify smoke run on Node 18.20.8; compared with node:crypto ciphertexts; NOT TESTED against the live gateway |
 | Edge / Serverless Runtimes (Cloudflare Workers, Vercel Edge) | Planned | Not supported: WebCrypto has no RSAES-PKCS1-v1_5 |
 | Memory Session Store (Dev-Only) | Beta | automated tests against the local simulator (race and replay tests) |
-| Redis Session Store (Distributed Lua CAS) | Beta | automated tests against the local simulator with a real Redis service in CI |
+| Redis Session Store (Distributed Lua CAS) | Beta | real Redis tests cover concurrent reservations and claims, stale scanning, index retention and fulfillment tombstones |
 | Upstash / Generic KV Session Store | Experimental | unit tests with a fake KV |
 | Express Adapter | Beta | tests inside real Express (with and without a body parser) through create and verify |
 | Next.js App Router Adapter | Beta | tests: route handler answers create; web-standard Request/Response |
 | Hono Adapter | Beta | tests inside real Hono (node-server) through create and verify |
+| Local Test Simulator & Throwaway Key Generator | Beta | simulated approvals, declines, cancellation and SHA-1/SHA-256 create, inquiry and verify |
 | Programmatic Refund API | Planned | Not implemented: no verifiable public specification. The raw() escape hatch is not provided for it. |
 | Server-to-Server Webhook / IPN | Planned | Not implemented: no public specification |
 | HTTP handler (create, callback) | Beta | automated tests against the local simulator: tampering, allowlist, fail-closed, error mapping |
-| Forward-proxy egress (fixed IP) | Experimental | unit tests; NOT TESTED against a real proxy |
+| Forward-proxy egress (fixed IP) | Beta | local CONNECT proxy and TLS destination integration tests, including credential isolation, certificate checks and cancellation |
 | Fastify plugin | Beta | tests inside real Fastify through create and verify |
 | Koa middleware | Beta | tests inside real Koa through create and verify |
-| Remix, SvelteKit, Astro, Nitro and Nest adapters | Experimental | Remix, SvelteKit and Astro: Request/Response tests; Nitro and Nest: NOT TESTED in a real framework |
+| Remix, SvelteKit and Astro adapters | Experimental | web-standard Request/Response integration tests |
+| NestJS and Nitro (H3) Node adapters | Beta | real NestJS Express and H3 servers tested through create, verify and unknown-reference handling |
+| Edge checkout through a private merchant bridge | Beta | V8 Edge VM tests for create and verify, with response identity validation and redirect protection |
 <!-- status:end -->
 
 Refund and webhook/IPN are **not implemented** (no public specification).

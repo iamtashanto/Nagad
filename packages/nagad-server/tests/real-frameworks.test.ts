@@ -1,3 +1,8 @@
+import "reflect-metadata";
+import { Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { ExpressAdapter } from "@nestjs/platform-express";
+import { createApp, eventHandler, toNodeListener } from "h3";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -12,6 +17,8 @@ import {
   createFastifyPlugin,
   createHonoHandler,
   createKoaMiddleware,
+  createNestMiddleware,
+  createNitroHandler,
   createNextRouteHandler,
   createRemixAction,
   createSvelteKitHandler,
@@ -87,6 +94,21 @@ describe("adapters inside the real frameworks", () => {
     urls.hono = `http://127.0.0.1:${(honoServer.address() as AddressInfo).port}`;
     closers.push(() => new Promise((r) => honoServer.close(() => r())));
 
+    const h3 = createApp();
+    h3.use(eventHandler(createNitroHandler(client, options)));
+    const nitroServer = http.createServer(toNodeListener(h3));
+    urls.nitro = await listen(nitroServer);
+    closers.push(() => new Promise((r) => nitroServer.close(() => r())));
+
+    class TestModule {}
+    Module({})(TestModule);
+    const nest = await NestFactory.create(TestModule, new ExpressAdapter(), { logger: false });
+    const middleware = createNestMiddleware(client, options);
+    nest.use("/api/nagad", middleware.use);
+    await nest.listen(0, "127.0.0.1");
+    urls.nest = await nest.getUrl();
+    closers.push(() => nest.close());
+
     const koa = new Koa();
     koa.use(createKoaMiddleware(client, options));
     const koaServer = http.createServer(koa.callback());
@@ -99,7 +121,7 @@ describe("adapters inside the real frameworks", () => {
     await simulator.stop();
   });
 
-  for (const name of ["express", "expressNoParser", "fastify", "hono", "koa"]) {
+  for (const name of ["express", "expressNoParser", "fastify", "hono", "koa", "nest", "nitro"]) {
     it(`${name}: create then verify uses the server price and ignores the browser body`, async () => {
       const created = await fetch(`${urls[name]}/api/nagad/create`, {
         method: "POST",
@@ -137,6 +159,24 @@ describe("adapters inside the real frameworks", () => {
       expect(res.status).toBe(404);
     });
   }
+
+  it("Fastify passes the parsed body to the order resolver", async () => {
+    const fastify = Fastify();
+    try {
+      await fastify.register(createFastifyPlugin(client, {
+        resolveOrder: (_request, body) => {
+          expect(body.orderRef).toBe("ORDER001");
+          return { amount: "100.00" };
+        },
+      }));
+      const response = await fastify.inject({
+        method: "POST", url: "/create", payload: { orderRef: "ORDER001" },
+      });
+      expect(response.statusCode).toBe(200);
+    } finally {
+      await fastify.close();
+    }
+  });
 
   it("web-standard adapters (Next, Remix, SvelteKit, Astro) answer the same request", async () => {
     const req = () =>

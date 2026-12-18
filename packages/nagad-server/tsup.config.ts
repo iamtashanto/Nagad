@@ -9,6 +9,8 @@ export default defineConfig({
     "src/kv.ts",
     "src/proxy.ts",
     "src/demo-simulator.ts",
+    "src/simulator.ts",
+    "src/bridge-client.ts",
   ],
   noExternal: ["nagad-simulator"],
   format: ["esm", "cjs"],

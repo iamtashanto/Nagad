@@ -53,7 +53,7 @@ React, React Native (with `handleHardwareBackPress` for Android), Vue, Svelte an
 | Feature | Status | Evidence |
 | --- | --- | --- |
 | React Hook (useNagadCheckout) | Beta | behaviour tests: verify-before-success contract |
-| React Native WebView Integration | Experimental | callback interception tested without a device; NOT TESTED on a physical device |
+| React Native WebView Integration | Experimental | automated tests and Android emulator WebView smoke test; physical device and live gateway tests pending |
 | Vue 3 Composable (useNagad) | Beta | behaviour tests |
 | Angular Service (NagadService) | Beta | behaviour tests |
 | Svelte store | Beta | behaviour tests |

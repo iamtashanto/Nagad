@@ -38,6 +38,7 @@ export class NagadSimulator {
   constructor(
     keys: SimulatorKeys,
     private readonly checkoutUrl?: (paymentReferenceId: string) => string,
+    private readonly signatureAlgorithm: "SHA256" | "SHA1" = "SHA256",
   ) {
     this.keys = keys;
   }
@@ -178,7 +179,7 @@ export class NagadSimulator {
 
       // Verify client signature with Merchant Public Key
       const isSigValid = crypto
-        .createVerify("RSA-SHA256")
+        .createVerify(`RSA-${this.signatureAlgorithm}`)
         .update(decryptedClientJson)
         .verify(
           this.keys.merchant.publicKey,
@@ -233,7 +234,7 @@ export class NagadSimulator {
 
       // Sign response with PG Private Key
       let responseSignature = crypto
-        .createSign("RSA-SHA256")
+        .createSign(`RSA-${this.signatureAlgorithm}`)
         .update(responseSensitiveData)
         .sign(this.keys.pg.privateKey)
         .toString("base64");
@@ -281,6 +282,16 @@ export class NagadSimulator {
       ).toString("utf-8");
 
       const completeData = JSON.parse(decryptedCompleteJson);
+      const verified = crypto
+        .createVerify(`RSA-${this.signatureAlgorithm}`)
+        .update(decryptedCompleteJson)
+        .verify(this.keys.merchant.publicKey, Buffer.from(String(body.signature ?? ""), "base64"));
+      if (!verified || completeData.challenge !== session.serverChallenge ||
+          completeData.merchantId !== session.merchantId || completeData.orderId !== session.orderId) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ reason: "INVALID_COMPLETE", message: "Invalid signature or checkout identity" }));
+        return;
+      }
       session.amount = String(completeData.amount);
       session.currencyCode = String(completeData.currencyCode || "050");
       session.callbackUrl = String(body.merchantCallbackURL || "");

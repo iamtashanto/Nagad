@@ -45,4 +45,17 @@ With the default provider on an unsupported runtime, the client switches to the 
 
 ## Edge runtimes
 
-Cloudflare Workers and Vercel Edge use WebCrypto, which has no RSAES-PKCS1-v1_5. They are **not supported**. Call a Node.js backend, or use a forward proxy for the egress IP only while keeping signing on Node.
+The direct gateway client runs on Node.js for Nagad's merchant RSA protocol. An Edge application can call the private merchant bridge using the Fetch-only export. Keep the bridge token in the server-side Edge environment and load the amount and order ID from your application before creating checkout.
+
+```ts
+import { createNagadBridgeClient } from "nagad-server/bridge-client";
+
+const bridge = createNagadBridgeClient({
+  baseUrl: env.NAGAD_BRIDGE_URL,
+  token: env.NAGAD_BRIDGE_TOKEN,
+});
+const checkout = await bridge.create({ orderId: "ORDER001", amount: "125.00" });
+// Redirect to checkout.redirectUrl, then verify the stored checkout.paymentId on the server.
+```
+
+The bridge client has been exercised inside a V8 Edge VM. See the [integration guide](../integrations/) to run the Node.js bridge.

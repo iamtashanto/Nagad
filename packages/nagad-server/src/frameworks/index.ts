@@ -4,7 +4,7 @@ import { NagadHttpHandler, type NagadHandlerOptions } from "../http/handler.js";
 /**
  * Universal Node.js req/res to Web Standard Request converter.
  */
-export async function nodeToWebRequest(req: any): Promise<Request> {
+export async function nodeToWebRequest(req: any, parsedBody = req.body): Promise<Request> {
   const protocol =
     req.headers["x-forwarded-proto"] ||
     (req.socket?.encrypted ? "https" : "http");
@@ -27,8 +27,8 @@ export async function nodeToWebRequest(req: any): Promise<Request> {
   let body: any = null;
 
   if (method !== "GET" && method !== "HEAD") {
-    if (req.body) {
-      body = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    if (parsedBody != null) {
+      body = typeof parsedBody === "string" || Buffer.isBuffer(parsedBody) ? parsedBody : JSON.stringify(parsedBody);
     } else {
       const chunks: Buffer[] = [];
       for await (const chunk of req) {
@@ -94,7 +94,7 @@ export function createFastifyPlugin(
   const handler = new NagadHttpHandler(client, options);
   return async (fastify: any) => {
     fastify.all("/*", async (request: any, reply: any) => {
-      const webReq = await nodeToWebRequest(request.raw);
+      const webReq = await nodeToWebRequest(request.raw, request.body);
       const webRes = await handler.handle(webReq);
       reply.status(webRes.status);
       webRes.headers.forEach((val, key) => {
@@ -158,7 +158,7 @@ export function createKoaMiddleware(
 ) {
   const handler = new NagadHttpHandler(client, options);
   return async (ctx: any, next: () => Promise<any>) => {
-    const webReq = await nodeToWebRequest(ctx.req);
+    const webReq = await nodeToWebRequest(ctx.req, ctx.request.body);
     const webRes = await handler.handle(webReq);
     if (webRes.status === 404) {
       return next();

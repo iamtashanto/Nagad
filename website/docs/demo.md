@@ -14,7 +14,7 @@ order: 2
 Use Node.js 22 or later and run the demo bundled with the server package.
 
 ```sh
-npx --yes --package=nagad-server@0.1.3 nagad-demo
+npx --yes --package=nagad-server@0.1.4 nagad-demo
 ```
 
 Open the localhost URL printed in your terminal. The local demo uses the real server SDK against a simulated gateway, keeps payment sessions in memory and requires no provider sandbox credentials, Redis or wallet. Everything resets when you stop the process with Ctrl+C.
@@ -24,7 +24,7 @@ The local Nagad gateway generates throwaway RSA keys for each run and exercises 
 You can also run the same demo from the GitHub release archive.
 
 ```sh
-npx --yes --package=https://github.com/iamtashanto/Nagad/releases/download/v0.1.3/nagad-server-0.1.3.tgz nagad-demo
+npx --yes --package=https://github.com/iamtashanto/Nagad/releases/download/v0.1.4/nagad-server-0.1.4.tgz nagad-demo
 ```
 
 The default port is 8788. Pass `--port 9000` for a different port, or `--port 0` to pick a free port.
@@ -37,3 +37,37 @@ The default port is 8788. Pass `--port 9000` for a different port, or `--port 0`
 4. Verify the saved reference. Approved payments can return `paid: true` in this simulator; use the result only in local development and tests.
 
 The local demo is loopback-only and does not contact the provider. Use the merchant sandbox and the [going-live guide](../going-live/) for real gateway compatibility.
+
+## Start the simulator in automated tests
+
+The fixture generates merchant and gateway keys and runs a loopback gateway. Select an outcome before calling verify.
+
+```ts
+import { createNagad } from "nagad-server";
+import { startNagadSimulator } from "nagad-server/simulator";
+
+const simulator = await startNagadSimulator({
+  checkoutUrl: (id) => `https://checkout.example.invalid/${id}`,
+});
+try {
+  const client = createNagad({
+    merchantId: "DEMO00000000001",
+    merchantPrivateKey: simulator.merchantPrivateKey,
+    pgPublicKey: simulator.gatewayPublicKey,
+    baseUrl: simulator.baseUrl,
+  });
+  const payment = await client.checkout.create({
+    orderId: "ORDER001",
+    amount: "125.00",
+    callbackUrl: "https://merchant.example.invalid/callback",
+  });
+  simulator.chooseOutcome(payment.paymentReferenceId, "Success");
+  await client.checkout.verify({
+    paymentRefId: payment.paymentReferenceId,
+    expectedAmount: "125.00",
+    expectedOrderId: "ORDER001",
+  });
+} finally {
+  await simulator.close();
+}
+```

@@ -13,6 +13,8 @@ const entries: Record<string, () => Promise<Record<string, unknown>>> = {
   "nagad-server/upstash": () => import("../../nagad-server/src/upstash.js"),
   "nagad-server/kv": () => import("../../nagad-server/src/kv.js"),
   "nagad-server/proxy": () => import("../../nagad-server/src/proxy.js"),
+  "nagad-server/bridge-client": () => import("../../nagad-server/src/bridge-client.js"),
+  "nagad-server/simulator": () => import("../../nagad-server/src/simulator.js"),
   "nagad-client": () => import("../src/index.js"),
   "nagad-client/react": () => import("../src/react.js"),
   "nagad-client/vue": () => import("../src/vue.js"),

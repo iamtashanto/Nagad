@@ -129,6 +129,8 @@ jobs:
         run: pnpm run build
 
       - name: Run Test Suite (PKCS#1 roundtrip, race, tamper, verify, golden fixtures)
+        env:
+          REDIS_URL: redis://127.0.0.1:6379
         run: pnpm test
 
       - name: Check payment bridge HTTP contract
@@ -149,6 +151,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install OpenSSL for the local TLS fixtures
+        run: apk add --no-cache openssl
 
       - name: Install corepack & pnpm
         run: |

@@ -550,7 +550,9 @@ export class NagadClient {
       clientIp?: string,
     ): Promise<NagadVerifyResponse> => {
       await this.init();
-      const verifyUrl = `${this.baseUrl}/verify/payment/${paymentRefId}`;
+      const reference = paymentRefId.trim();
+      if (!reference) throw new NagadError("A payment reference is required.", "NAGAD_INVALID_PAYMENT_REF_ID");
+      const verifyUrl = `${this.baseUrl}/verify/payment/${encodeURIComponent(reference)}`;
       const headers = {
         "X-KM-IP-V4": clientIp || this.config.serverIp || "127.0.0.1",
         "X-KM-Client-Type": "PC_WEB",
@@ -559,7 +561,13 @@ export class NagadClient {
       };
 
       const res = await this.fetchFn(verifyUrl, { method: "GET", headers });
-      const data = (await res.json()) as NagadVerifyResponse;
+      const data = (await res.json().catch(() => null)) as NagadVerifyResponse | null;
+      if (!res.ok || !data || typeof data.status !== "string" || !data.status.trim()) {
+        throw new NagadApiError("Nagad did not confirm a payment status.", data?.statusCode, res.status);
+      }
+      if (data.paymentRefId !== undefined && data.paymentRefId !== reference) {
+        throw new NagadVerificationMismatchError("paymentRefId", reference, String(data.paymentRefId));
+      }
       return redactSecrets(data);
     },
   };
