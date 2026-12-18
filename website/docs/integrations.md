@@ -17,7 +17,7 @@ Use the TypeScript SDK directly from Node.js. Python, Django, FastAPI, PHP, Lara
 | [FastAPI](https://github.com/iamtashanto/nagad-fastapi) | Private bridge |
 | [PHP](https://github.com/iamtashanto/nagad-php) | Private bridge |
 | [Laravel](https://github.com/iamtashanto/nagad-laravel) | Private bridge |
-| [Go](https://github.com/iamtashanto/nagad-go) | Private bridge |
+| [Go SDK](https://github.com/iamtashanto/nagad-go) | Private bridge |
 | [Rust](https://github.com/iamtashanto/nagad-rust) | Private bridge |
 
 ## Gateway API versions
