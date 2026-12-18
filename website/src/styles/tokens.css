@@ -17,7 +17,7 @@
 
   --text-primary: #0f172a; /* Slate 900 (Contrast 15.6:1 on white) */
   --text-secondary: #334155; /* Slate 700 (Contrast 9.6:1 on white) */
-  --text-muted: #64748b; /* Slate 500 (Contrast 4.6:1 on white - Passes AA) */
+  --text-muted: #57657a;
 
   /* Primary Accent Tokens (Light) */
   --accent-primary: #0d9488; /* Teal 600 (Contrast 4.53:1 on white) */

@@ -12,17 +12,23 @@ export function initTabs() {
         const target = button.getAttribute("data-tab-target");
 
         tabButtons.forEach((btn) => {
-          btn.setAttribute("aria-selected", "false");
+          btn.setAttribute("aria-pressed", "false");
           btn.classList.remove(
             "active-tab",
             "border-teal-500",
-            "text-teal-400",
+            "text-teal-700",
+            "dark:text-teal-400",
           );
           btn.classList.add("border-transparent", "text-slate-400");
         });
 
-        button.setAttribute("aria-selected", "true");
-        button.classList.add("active-tab", "border-teal-500", "text-teal-400");
+        button.setAttribute("aria-pressed", "true");
+        button.classList.add(
+          "active-tab",
+          "border-teal-500",
+          "text-teal-700",
+          "dark:text-teal-400",
+        );
         button.classList.remove("border-transparent", "text-slate-400");
 
         tabPanels.forEach((panel) => {

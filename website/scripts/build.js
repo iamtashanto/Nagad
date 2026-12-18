@@ -75,9 +75,9 @@ const navbarHtml = `
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
     <!-- Brand Wordmark -->
     <div class="flex items-center space-x-3">
-      <a href="${BASE_PATH}" class="flex items-center space-x-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-md" aria-label="Nagad SDK Home">
+      <a href="${BASE_PATH}" class="flex items-center space-x-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-md">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
-          <span>N</span>
+          <span aria-hidden="true">N</span>
         </div>
         <div class="flex items-baseline space-x-1.5">
           <span class="text-xl font-bold tracking-tight text-primary font-mono">nagad<span class="text-teal-600 dark:text-teal-400">-sdk</span></span>
@@ -94,7 +94,7 @@ const navbarHtml = `
     <!-- Controls: Language, Theme, GitHub -->
     <div class="flex items-center space-x-2 sm:space-x-3">
       <!-- Language Toggle -->
-      <button id="lang-toggle-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors flex items-center space-x-1" aria-label="Switch Language">
+      <button id="lang-toggle-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors flex items-center space-x-1" title="Switch language">
         <span class="lang-label">বাংলা</span>
       </button>
 
@@ -177,14 +177,13 @@ const footerHtml = `
           <li><span class="text-muted" data-lang-en="MIT License (Open Source)" data-lang-bn="এমআইটি লাইসেন্স (ওপেন সোর্স)">MIT License (Open Source)</span></li>
           <li><span class="text-muted" data-lang-en="Zero Runtime Dependencies" data-lang-bn="শূন্য রানটাইম ডিপেন্ডেন্সি">Zero Runtime Dependencies</span></li>
           <li><span class="text-muted" data-lang-en="Zero Client-Side Keys" data-lang-bn="সার্ভারে চাবি সুরক্ষিত">Zero Client-Side Keys</span></li>
-          <li><span class="text-muted" data-lang-en="Strict WCAG 2.2 AA Contrast" data-lang-bn="WCAG 2.2 AA অ্যাক্সেসিবিলিটি">Strict WCAG 2.2 AA Contrast</span></li>
         </ul>
       </div>
     </div>
 
     <div class="pt-8 border-t border-subtle flex flex-col sm:flex-row items-center justify-between text-xs text-muted">
       <p>© 2026 nagad-sdk contributors · Developed by <a href="https://tashanto.com" target="_blank" rel="noopener" class="text-teal-700 dark:text-teal-400 hover:underline font-medium">TA Shanto</a></p>
-      <p class="mt-2 sm:mt-0">Repository: <a href="https://github.com/iamtashanto/Nagad" target="_blank" rel="noopener noreferrer" class="text-teal-600 dark:text-teal-400 hover:underline">github.com/iamtashanto/Nagad</a></p>
+      <p class="mt-2 sm:mt-0">Repository: <a href="https://github.com/iamtashanto/Nagad" target="_blank" rel="noopener noreferrer" class="text-teal-700 dark:text-teal-400 hover:underline">github.com/iamtashanto/Nagad</a></p>
     </div>
   </div>
 </footer>
@@ -289,7 +288,7 @@ function buildHomePage() {
 
         <!-- Action CTAs -->
         <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="#integrations" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Choose your stack" data-lang-bn="ভাষা বা ফ্রেমওয়ার্ক বেছে নিন">
+          <a href="#integrations" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Choose your stack" data-lang-bn="ভাষা বা ফ্রেমওয়ার্ক বেছে নিন">
             Choose your stack
           </a>
           <a href="${BASE_PATH}docs/concepts/" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-subtle bg-surface hover:bg-surface-elevated text-primary font-medium transition-colors" data-lang-en="Explore Payment Flow" data-lang-bn="পেমেন্ট ফ্লো দেখুন">
@@ -444,11 +443,11 @@ function buildHomePage() {
 
         <div class="max-w-4xl mx-auto rounded-2xl border border-subtle bg-surface shadow-card overflow-hidden" data-tabs-group>
           <!-- Framework Navigation Tabs -->
-          <div class="flex border-b border-subtle bg-surface-elevated px-4 pt-3 overflow-x-auto space-x-2" role="tablist">
-            <button type="button" data-tab-target="tab-express" class="px-3.5 py-2 text-xs font-medium border-b-2 border-teal-500 text-teal-700 dark:text-teal-400 active-tab focus:outline-none">Node / Express</button>
-            <button type="button" data-tab-target="tab-next" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus:outline-none">Next.js App Router</button>
-            <button type="button" data-tab-target="tab-react" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus:outline-none">React Hook</button>
-            <button type="button" data-tab-target="tab-rn" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus:outline-none">React Native WebView</button>
+          <div class="flex border-b border-subtle bg-surface-elevated px-4 pt-3 overflow-x-auto space-x-2" role="group" aria-label="Quickstart examples">
+            <button type="button" data-tab-target="tab-express" aria-pressed="true" class="px-3.5 py-2 text-xs font-medium border-b-2 border-teal-500 text-teal-700 dark:text-teal-400 active-tab focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">Node / Express</button>
+            <button type="button" data-tab-target="tab-next" aria-pressed="false" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">Next.js App Router</button>
+            <button type="button" data-tab-target="tab-react" aria-pressed="false" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">React Hook</button>
+            <button type="button" data-tab-target="tab-rn" aria-pressed="false" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-secondary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">React Native WebView</button>
           </div>
 
           <!-- Code Snippet Panels -->
@@ -652,7 +651,7 @@ function build404Page() {
       The requested page could not be located. If you followed a link from the documentation, please open an issue so we can fix it.
     </p>
     <div class="mt-8">
-      <a href="${BASE_PATH}" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm transition-colors" data-lang-en="Return to Home" data-lang-bn="হোম পেজে ফিরে যান">
+      <a href="${BASE_PATH}" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-medium text-sm transition-colors" data-lang-en="Return to Home" data-lang-bn="হোম পেজে ফিরে যান">
         Return to Home
       </a>
     </div>
