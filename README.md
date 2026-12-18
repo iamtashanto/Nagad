@@ -1,5 +1,7 @@
 # Nagad SDK Monorepo
 
+[SDKs by language](https://nagad-sdk.tashanto.com/docs/integrations/) · [Gateway status](https://nagad-sdk.tashanto.com/docs/status/)
+
 > Zero-runtime-dependency, open-source Nagad Payment Gateway SDK for Node.js, Web, and Mobile.
 
 [![CI](https://github.com/iamtashanto/Nagad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamtashanto/Nagad/actions/workflows/ci.yml)
@@ -18,7 +20,7 @@ This repository is an **unofficial**, community-driven open-source project. It i
 
 | Package                                       | Description                                                                             | Version | Links                                                                                               |
 | :-------------------------------------------- | :-------------------------------------------------------------------------------------- | :-----: | :-------------------------------------------------------------------------------------------------- |
-| [`nagad-server`](packages/nagad-server)       | Server SDK with zero runtime dependencies, atomic SessionStores, and framework adapters | `0.1.0` | [![npm](https://img.shields.io/npm/v/nagad-server.svg)](https://www.npmjs.com/package/nagad-server) |
+| [`nagad-server`](packages/nagad-server)       | Server SDK with zero runtime dependencies, atomic SessionStores, and framework adapters | `0.1.2` | [![npm](https://img.shields.io/npm/v/nagad-server.svg)](https://www.npmjs.com/package/nagad-server) |
 | [`nagad-client`](packages/nagad-client)       | Headless client SDK for React, React Native, Vue, Svelte, Angular, and Vanilla JS       | `0.1.0` | [![npm](https://img.shields.io/npm/v/nagad-client.svg)](https://www.npmjs.com/package/nagad-client) |
 | [`nagad-simulator`](packages/nagad-simulator) | Offline mock Nagad server with throwaway test RSA keys for deterministic CI             | `0.1.0` | Internal test package (private)                                                                     |
 

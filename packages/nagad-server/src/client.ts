@@ -53,6 +53,9 @@ export class NagadClient {
       throw new NagadError("config.baseUrl is required", "NAGAD_CONFIG_ERROR");
     }
 
+    if (config.apiVersion !== undefined && !/^v-\d+\.\d+\.\d+$/.test(config.apiVersion)) {
+      throw new NagadError("Invalid Nagad API version header", "NAGAD_CONFIG_ERROR");
+    }
     this.config = Object.freeze({ ...config });
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     this.privateKeyPem = normalizeKey(config.merchantPrivateKey, "PRIVATE");
@@ -144,7 +147,7 @@ export class NagadClient {
       const initHeaders: Record<string, string> = {
         "X-KM-IP-V4": clientIp,
         "X-KM-Client-Type": clientType,
-        "X-KM-Api-Version": "v-0.2.0",
+        "X-KM-Api-Version": this.config.apiVersion ?? "v-0.2.0",
         "Content-Type": "application/json",
         Accept: "application/json",
       };
@@ -384,6 +387,14 @@ export class NagadClient {
         throw new NagadSessionNotFoundError(paymentRefId);
       }
 
+      if (session.amount !== expectedAmount) {
+        throw new NagadVerificationMismatchError("amount", session.amount, expectedAmount);
+      }
+      const expectedOrder = params.expectedOrderId?.trim() ?? session.orderId;
+      if (session.orderId !== expectedOrder) {
+        throw new NagadVerificationMismatchError("orderId", session.orderId, expectedOrder);
+      }
+
       // 2. Idempotency check: if already completed, return verified result directly
       if (session.status === "verified" || session.status === "fulfilled") {
         this.logger?.info("Payment already verified (idempotent return)", {
@@ -415,40 +426,48 @@ export class NagadClient {
       const verifyHeaders: Record<string, string> = {
         "X-KM-IP-V4": clientIp,
         "X-KM-Client-Type": "PC_WEB",
-        "X-KM-Api-Version": "v-0.2.0",
+        "X-KM-Api-Version": this.config.apiVersion ?? "v-0.2.0",
         Accept: "application/json",
       };
 
-      await this.config.hooks?.beforeRequest?.(verifyUrl, {
-        method: "GET",
-        headers: verifyHeaders,
-      });
-
       let verifyResponse: Response;
+      let verifyData: NagadVerifyResponse;
       try {
+        await this.config.hooks?.beforeRequest?.(verifyUrl, {
+          method: "GET",
+          headers: verifyHeaders,
+        });
         verifyResponse = await this.fetchFn(verifyUrl, {
           method: "GET",
           headers: verifyHeaders,
         });
+        await this.config.hooks?.afterResponse?.(verifyUrl, verifyResponse);
+        if (verifyResponse.status === 429 || verifyResponse.status >= 500) {
+          throw new Error(`Nagad verification returned HTTP ${verifyResponse.status}`);
+        }
+        verifyData = (await verifyResponse.json()) as NagadVerifyResponse;
+        if (!verifyData || typeof verifyData !== "object" || Array.isArray(verifyData)) {
+          throw new Error("Invalid Nagad verification response");
+        }
+        if (verifyData.status === "Success") {
+          normalizeAmount(String(verifyData.amount));
+        }
       } catch (err) {
-        // Rollback lease claim on transport error so it can be retried
+        // Allow verification to be retried after a transient failure.
         await this.sessionStore.releaseClaim(paymentRefId);
         throw new NagadTimeoutError(
           `Verification network error: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
 
-      await this.config.hooks?.afterResponse?.(verifyUrl, verifyResponse);
-
-      const verifyData = (await verifyResponse.json()) as NagadVerifyResponse;
-
       if (!verifyResponse.ok || verifyData.status !== "Success") {
-        const terminalStatus =
-          verifyData.status === "Cancelled" ? "cancelled" : "failed";
-        await this.sessionStore.updateSessionStatus(
-          paymentRefId,
-          terminalStatus,
-        );
+        if (verifyData.status === "Cancelled") {
+          await this.sessionStore.updateSessionStatus(paymentRefId, "cancelled");
+        } else if (verifyData.status === "Failed" || verifyData.status === "Aborted") {
+          await this.sessionStore.updateSessionStatus(paymentRefId, "failed");
+        } else {
+          await this.sessionStore.releaseClaim(paymentRefId);
+        }
         throw mapNagadApiError(
           String(verifyData.statusCode || verifyData.reason || ""),
           String(
@@ -471,19 +490,14 @@ export class NagadClient {
         );
       }
 
-      if (params.expectedOrderId) {
-        const expectedOrder = params.expectedOrderId.trim();
-        if (
-          verifyData.orderId !== expectedOrder ||
-          session.orderId !== expectedOrder
-        ) {
-          await this.sessionStore.updateSessionStatus(paymentRefId, "failed");
-          throw new NagadVerificationMismatchError(
-            "orderId",
-            expectedOrder,
-            String(verifyData.orderId),
-          );
-        }
+      if (verifyData.orderId !== expectedOrder) {
+        await this.sessionStore.updateSessionStatus(paymentRefId, "failed");
+        throw new NagadVerificationMismatchError("orderId", expectedOrder, String(verifyData.orderId));
+      }
+
+      if (verifyData.paymentRefId && verifyData.paymentRefId !== paymentRefId) {
+        await this.sessionStore.updateSessionStatus(paymentRefId, "failed");
+        throw new NagadVerificationMismatchError("paymentRefId", paymentRefId, String(verifyData.paymentRefId));
       }
 
       if (
@@ -540,7 +554,7 @@ export class NagadClient {
       const headers = {
         "X-KM-IP-V4": clientIp || this.config.serverIp || "127.0.0.1",
         "X-KM-Client-Type": "PC_WEB",
-        "X-KM-Api-Version": "v-0.2.0",
+        "X-KM-Api-Version": this.config.apiVersion ?? "v-0.2.0",
         Accept: "application/json",
       };
 
@@ -596,7 +610,7 @@ export class NagadClient {
           "Content-Type": "application/json",
           "X-KM-IP-V4": this.config.serverIp || "127.0.0.1",
           "X-KM-Client-Type": "PC_WEB",
-          "X-KM-Api-Version": "v-0.2.0",
+          "X-KM-Api-Version": this.config.apiVersion ?? "v-0.2.0",
           ...headers,
         },
         body: JSON.stringify(body),
@@ -613,7 +627,7 @@ export class NagadClient {
         headers: {
           "X-KM-IP-V4": this.config.serverIp || "127.0.0.1",
           "X-KM-Client-Type": "PC_WEB",
-          "X-KM-Api-Version": "v-0.2.0",
+          "X-KM-Api-Version": this.config.apiVersion ?? "v-0.2.0",
           ...headers,
         },
       });

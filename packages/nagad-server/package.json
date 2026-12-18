@@ -1,6 +1,6 @@
 {
   "name": "nagad-server",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Zero-runtime-dependency Nagad payment gateway SDK for Node.js and TypeScript",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -85,6 +85,9 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "bridge/start.mjs",
+    "bridge/http.mjs",
+    "bridge/env.example",
     "README.md",
     "LICENSE"
   ],

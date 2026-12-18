@@ -1,3 +1,4 @@
+import { analyticsTag, sourceMetadata, writeLlmIndex } from "./discovery.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,9 +15,13 @@ const rawBasePath = process.env.BASE_PATH ?? "/Nagad/";
 // Ensure BASE_PATH starts and ends with '/'
 const BASE_PATH =
   rawBasePath === "/" ? "/" : `/${rawBasePath.replace(/^\/+|\/+$/g, "")}/`;
-const rawSiteUrl =
-  process.env.SITE_URL ?? "https://iamtashanto.github.io/Nagad";
+const rawSiteUrl = process.env.SITE_URL ?? "https://iamtashanto.github.io";
 const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
+const siteRoot = SITE_URL + BASE_PATH;
+const analytics = analyticsTag(
+  process.env.SITE_INDEXABLE === "true",
+  BASE_PATH,
+);
 const SITE_INDEXABLE = process.env.SITE_INDEXABLE === "true";
 
 console.log("🚀 Building Nagad Documentation Website...");
@@ -76,7 +81,6 @@ const navbarHtml = `
         </div>
         <div class="flex items-baseline space-x-1.5">
           <span class="text-xl font-bold tracking-tight text-primary font-mono">nagad<span class="text-teal-600 dark:text-teal-400">-sdk</span></span>
-          <span class="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">v0.1.0</span>
         </div>
       </a>
     </div>
@@ -84,11 +88,11 @@ const navbarHtml = `
     <!-- Desktop Nav Links -->
     <nav class="hidden md:flex items-center space-x-8 text-sm font-medium" aria-label="Primary Navigation">
       <a href="${BASE_PATH}docs/" class="text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-teal-500 rounded px-1" data-lang-en="Documentation" data-lang-bn="ডকুমেন্টেশন">Documentation</a>
-      <a href="${BASE_PATH}docs/changelog/" class="text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-teal-500 rounded px-1" data-lang-en="Changelog" data-lang-bn="পরিবর্তন তালিকা">Changelog</a>
+      <a href="${BASE_PATH}docs/integrations/" class="text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-teal-500 rounded px-1" data-lang-en="SDKs" data-lang-bn="SDK তালিকা">SDKs</a>
     </nav>
 
     <!-- Controls: Language, Theme, GitHub -->
-    <div class="flex items-center space-x-3">
+    <div class="flex items-center space-x-2 sm:space-x-3">
       <!-- Language Toggle -->
       <button id="lang-toggle-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-subtle bg-surface hover:bg-surface-elevated text-secondary transition-colors flex items-center space-x-1" aria-label="Switch Language">
         <span class="lang-label">বাংলা</span>
@@ -187,23 +191,33 @@ const footerHtml = `
 `;
 
 // Build Homepage (index.html)
+fs.cpSync(path.join(srcDir, "assets"), path.join(distDir, "assets"), {
+  recursive: true,
+});
+
 function buildHomePage() {
   const html = `<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>nagad-sdk — Unofficial Open-Source Nagad Payment Gateway SDK</title>
-  <meta name="description" content="Zero-runtime-dependency TypeScript SDK for Nagad (Bangladesh) payments: nagad-server and nagad-client. Dead-simple setup, deep security control.">
-  <link rel="canonical" href="${SITE_URL}/">
+  <title>Nagad Payment SDK for JavaScript, Python, PHP, Go and Rust</title>
+  <meta name="description" content="Integrate Nagad hosted checkout with JavaScript, TypeScript, Python, Django, FastAPI, PHP, Laravel, Go or Rust. Setup, version selection and verification.">
+  <link rel="canonical" href="${siteRoot}">
   ${robotsMeta}
+  ${sourceMetadata(siteRoot)}
+  ${analytics}
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="${SITE_URL}/">
-  <meta property="og:title" content="nagad-sdk — Enterprise Nagad Payment Gateway SDK">
-  <meta property="og:description" content="Zero-dependency TypeScript library for Nagad MFS payments. Built for Node.js, Express, Next.js, and React Native.">
+  <meta property="og:url" content="${siteRoot}">
+  <meta property="og:title" content="Nagad Payment SDK for JavaScript, Python, PHP, Go and Rust">
+  <meta property="og:description" content="Integrate Nagad hosted checkout with JavaScript, TypeScript, Python, Django, FastAPI, PHP, Laravel, Go or Rust. Setup, version selection and verification.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="${siteRoot}assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nagad Payment SDK for JavaScript, TypeScript, Python, PHP, Go and Rust">
 
   <!-- Favicon placeholder (pure SVG) -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230D9488'/><text x='50%' y='65%' font-size='60' font-weight='bold' fill='white' text-anchor='middle'>N</text></svg>">
@@ -221,10 +235,8 @@ function buildHomePage() {
   <!-- Release notice -->
   <aside class="bg-teal-500/10 border-b border-teal-500/20 text-teal-900 dark:text-teal-200 text-xs py-2 px-4 text-center" aria-label="Release notice">
     <div class="max-w-7xl mx-auto flex items-center justify-center space-x-2">
-      <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-teal-500/20 text-teal-800 dark:text-teal-300 border border-teal-500/30">v0.1.0</span>
-      <span data-lang-en="First release. Not yet validated against the live Nagad gateway; see the feature status." data-lang-bn="প্রথম রিলিজ। লাইভ নগদ গেটওয়েতে এখনো যাচাই করা হয়নি; ফিচার স্ট্যাটাস দেখুন।">
-        First release. Not yet validated against the live Nagad gateway; see the feature status.
-      </span>
+      <a href="${BASE_PATH}docs/status/" class="underline underline-offset-4"
+        data-lang-en="Gateway validation and feature status" data-lang-bn="গেটওয়ে যাচাই ও ফিচারের অবস্থা">Gateway validation and feature status</a>
     </div>
   </aside>
 
@@ -235,19 +247,12 @@ function buildHomePage() {
       <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-gradient-to-tr from-teal-500/10 to-emerald-500/10 blur-[100px] pointer-events-none rounded-full"></div>
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-        <!-- Status Pill -->
-        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-teal-500/20 bg-teal-500/5 text-teal-700 dark:text-teal-300 text-xs font-medium mb-8">
-          <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
-          <span data-lang-en="Open-Source MIT Monorepo for Nagad Payments" data-lang-bn="নগদ পেমেন্টের জন্য ওপেন সোর্স এমআইটি লাইব্রেরি">Open-Source MIT Monorepo for Nagad Payments</span>
-        </div>
-
         <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-primary max-w-4xl mx-auto leading-tight sm:leading-tight">
-          <span data-lang-en="Zero-Dependency Nagad Payment SDK for" data-lang-bn="শূন্য ডিপেন্ডেন্সিতে দ্রুত ও নিরাপদ">Zero-Dependency Nagad Payment SDK for</span>
-          <span class="bg-gradient-to-r from-teal-600 to-emerald-500 dark:from-teal-400 dark:to-emerald-300 bg-clip-text text-transparent">Modern TypeScript</span>
+          <span data-lang-en="Nagad Payment SDK" data-lang-bn="নগদ পেমেন্ট SDK">Nagad Payment SDK</span>
         </h1>
 
-        <p class="mt-6 text-lg sm:text-xl text-secondary max-w-2xl mx-auto leading-relaxed" data-lang-en="Dead-simple setup for beginners, deep cryptographic control for enterprise backends. Secure server-side verification, headless client state machine, and zero client-side keys." data-lang-bn="নতুনদের জন্য সহজ সেটআপ, এন্টারপ্রাইজ ব্যাকএন্ডের জন্য গভীর ক্রিপ্টোগ্রাফিক নিয়ন্ত্রণ। নিরাপদ সার্ভার ভেরিফিকেশন, হেডলেস ক্লায়েন্ট স্টেট মেশিন এবং ক্লায়েন্ট থেকে চাবি সম্পূর্ণরূপে সুরক্ষিত।">
-          Dead-simple setup for beginners, deep cryptographic control for enterprise backends. Secure server-side verification, headless client state machine, and zero client-side keys.
+        <p class="mt-6 text-lg sm:text-xl text-secondary max-w-2xl mx-auto leading-relaxed" data-lang-en="Accept Nagad payments with hosted checkout, server-side verification, and SDKs for your stack." data-lang-bn="হোস্টেড চেকআউট ও সার্ভার-সাইড যাচাই দিয়ে নগদ পেমেন্ট নিন। আপনার পছন্দের ভাষার জন্য SDK বেছে নিন।">
+          Accept Nagad payments with hosted checkout, server-side verification, and SDKs for your stack.
         </p>
 
         <!-- Pre-release Install Box -->
@@ -255,7 +260,7 @@ function buildHomePage() {
           <div class="rounded-2xl border border-subtle bg-surface shadow-card p-3 sm:p-4 text-left">
             <div class="flex items-center justify-between pb-3 border-b border-subtle">
               <!-- PM Tabs -->
-              <div class="flex space-x-1" role="tablist" aria-label="Package Manager">
+              <div class="flex space-x-1" role="group" aria-label="Package Manager">
                 <button type="button" data-pm="pnpm" class="px-2.5 py-1 text-xs font-medium rounded-md border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300">pnpm</button>
                 <button type="button" data-pm="npm" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">npm</button>
                 <button type="button" data-pm="yarn" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">yarn</button>
@@ -284,8 +289,8 @@ function buildHomePage() {
 
         <!-- Action CTAs -->
         <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="${BASE_PATH}docs/" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Read Architecture & Docs" data-lang-bn="আর্কিটেকচার ও ডকুমেন্টেশন">
-            Read Architecture & Docs
+          <a href="#integrations" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Choose your stack" data-lang-bn="ভাষা বা ফ্রেমওয়ার্ক বেছে নিন">
+            Choose your stack
           </a>
           <a href="${BASE_PATH}docs/concepts/" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-subtle bg-surface hover:bg-surface-elevated text-primary font-medium transition-colors" data-lang-en="Explore Payment Flow" data-lang-bn="পেমেন্ট ফ্লো দেখুন">
             Explore Payment Flow
@@ -294,13 +299,32 @@ function buildHomePage() {
       </div>
     </section>
 
+
+      <section id="integrations" class="border-b border-subtle py-10 sm:py-14" aria-labelledby="integrations-heading">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 id="integrations-heading" class="text-2xl font-bold text-primary" data-lang-en="Choose your stack" data-lang-bn="আপনার ভাষা বা ফ্রেমওয়ার্ক বেছে নিন">Choose your stack</h2>
+          <p class="mt-2 max-w-3xl text-secondary" data-lang-en="Install a JavaScript or TypeScript SDK for Node.js, or connect your backend to the self-hosted payment bridge." data-lang-bn="Node.js-এর জন্য JavaScript বা TypeScript SDK ইনস্টল করুন, অথবা অন্য ভাষার ব্যাকএন্ড থেকে নিজের পেমেন্ট ব্রিজে সংযোগ করুন।">Install a JavaScript or TypeScript SDK for Node.js, or connect your backend to the self-hosted payment bridge.</p>
+          <ul class="sdk-directory mt-5">
+            <li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="${BASE_PATH}docs/getting-started/">JS / TypeScript<span aria-hidden="true">→</span></a></li>
+            <li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-python">Python<span aria-hidden="true">↗</span></a></li>
+<li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-django">Django<span aria-hidden="true">↗</span></a></li>
+<li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-fastapi">FastAPI<span aria-hidden="true">↗</span></a></li>
+<li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-php">PHP<span aria-hidden="true">↗</span></a></li>
+<li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-laravel">Laravel<span aria-hidden="true">↗</span></a></li>
+<li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-go">Go<span aria-hidden="true">↗</span></a></li>
+<li><a class="rounded-lg border border-subtle bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-teal-500" href="https://github.com/iamtashanto/nagad-rust">Rust<span aria-hidden="true">↗</span></a></li>
+
+          </ul>
+          <a class="mt-5 inline-block text-sm font-semibold underline underline-offset-4" href="${BASE_PATH}docs/integrations/" data-lang-en="Set up the bridge and compare gateway versions" data-lang-bn="ব্রিজ সেটআপ এবং গেটওয়ে ভার্সন দেখুন">Set up the bridge and compare gateway versions</a>
+        </div>
+      </section>
+
     <!-- Production Prerequisites Spotlight -->
     <section class="py-16 bg-surface-elevated/40 border-y border-subtle">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-3xl mx-auto mb-12">
-          <span class="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">Production Reliability</span>
-          <h2 class="text-2xl sm:text-3xl font-bold text-primary mt-2" data-lang-en="Two Non-Negotiable Prerequisites for Nagad Live Integration" data-lang-bn="লাইভ নগদে যাওয়ার আগে দুটি অপরিহার্য শর্ত">
-            Two Non-Negotiable Prerequisites for Nagad Live Integration
+          <h2 class="text-2xl sm:text-3xl font-bold text-primary mt-2" data-lang-en="Nagad merchant setup" data-lang-bn="নগদ মার্চেন্ট সেটআপ">
+            Nagad merchant setup
           </h2>
           <p class="text-sm text-secondary mt-3" data-lang-en="Unlike standard REST payment gateways, Nagad enforces strict network-layer and cryptographic constraints that trip up most developers." data-lang-bn="সাধারণ পেমেন্ট গেটওয়ের তুলনায় নগদের নেটওয়ার্ক এবং ক্রিপ্টোগ্রাফিক সুরক্ষা অত্যন্ত কঠোর। এই দুটি বিষয় নিশ্চিত না করলে লাইভ ট্রানজ্যাকশন কাজ করবে না।">
             Unlike standard REST payment gateways, Nagad enforces strict network-layer and cryptographic constraints that trip up most developers.
@@ -612,7 +636,7 @@ function build404Page() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404: Page Not Found — nagad-sdk</title>
-  ${robotsMeta}
+  <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="${BASE_PATH}css/output.css">
   ${inlineThemeScript}
 </head>
@@ -776,7 +800,7 @@ function buildDocs() {
           )
           .join("")}</ul></div></nav>`
       : "";
-    const canonical = `${SITE_URL}/docs/${doc.slug === "index" ? "" : doc.slug + "/"}`;
+    const canonical = `${siteRoot}docs/${doc.slug === "index" ? "" : doc.slug + "/"}`;
     const page = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -786,6 +810,11 @@ function buildDocs() {
   <meta name="description" content="${escapeHtml(doc.description)}">
   <link rel="canonical" href="${canonical}">
   ${robotsMeta}
+  ${analytics}
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="${escapeHtml(doc.title)}">
+  <meta property="og:description" content="${escapeHtml(doc.description)}">
+  <meta property="og:url" content="${canonical}">
   <link rel="stylesheet" href="${BASE_PATH}css/output.css">
   <link rel="stylesheet" href="${BASE_PATH}css/docs.css">
   ${inlineThemeScript}
@@ -833,9 +862,7 @@ function buildSitemap() {
 ${pages
   .map(
     (p) => `  <url>
-    <loc>${SITE_URL}/${p}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>${p === "" ? "1.0" : "0.8"}</priority>
+    <loc>${siteRoot}${p}</loc>
   </url>`,
   )
   .join("\n")}
@@ -847,7 +874,7 @@ ${pages
 // Generate robots.txt
 function buildRobotsTxt() {
   const content = SITE_INDEXABLE
-    ? `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`
+    ? `User-agent: *\nAllow: /\nSitemap: ${siteRoot}sitemap.xml\n`
     : `User-agent: *\nDisallow: /\n`;
 
   fs.writeFileSync(path.join(distDir, "robots.txt"), content, "utf-8");
@@ -863,6 +890,7 @@ buildHomePage();
 build404Page();
 buildDocs();
 buildSitemap();
+writeLlmIndex(distDir, siteRoot, docPages);
 buildRobotsTxt();
 writeNoJekyll();
 

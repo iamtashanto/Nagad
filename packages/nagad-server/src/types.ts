@@ -57,6 +57,9 @@ export interface NagadConfig {
    */
   baseUrl: string;
 
+  /** X-KM-Api-Version header. Defaults to v-0.2.0. Override only with your merchant onboarding specification. */
+  apiVersion?: string;
+
   /**
    * Default server egress IPv4 address passed in X-KM-IP-V4 header.
    */

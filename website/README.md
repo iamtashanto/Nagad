@@ -84,3 +84,18 @@ When the library reaches public release on npm:
    SITE_INDEXABLE: "true"
    ```
 2. Commit and push to `main`. The build script will automatically emit `<meta name="robots" content="index, follow">` and an open `robots.txt` pointing to `${SITE_URL}/sitemap.xml`.
+
+## Search and analytics
+
+Production builds generate canonical URLs, a sitemap, robots directives,
+machine-readable source-code metadata and `llms.txt` using the configured
+`SITE_URL` and `BASE_PATH`. Submit the production sitemap through the domain's
+verified Google Search Console property to monitor discovery.
+
+Set the GitHub repository Actions variable `GA_MEASUREMENT_ID` to the site's
+GA4 web stream measurement ID to make opt-in analytics available. The build
+omits analytics on preview and unconfigured builds. On configured builds,
+the analytics script loads after the visitor enables it. Page views use the
+canonical URL and omit query parameters and fragments. Disable automatic
+page views and unnecessary Enhanced Measurement events in the GA4 web stream,
+then verify the manual `page_view` in GA4 DebugView or Realtime.

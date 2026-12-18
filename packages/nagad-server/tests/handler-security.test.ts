@@ -117,6 +117,19 @@ describe("HTTP handler security (regression)", () => {
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 
+  it("verifies form-encoded callback references", async () => {
+    const handle = createWebHandler(client, {
+      resolveOrder: async () => ({ amount: "25.00" }),
+    });
+    const { paymentReferenceId, orderId } = await (await handle(post("/create", {}))).json();
+    const response = await handle(new Request("https://shop.example/callback", {
+      method: "POST",
+      body: new URLSearchParams({ payment_ref_id: paymentReferenceId, order_id: orderId }),
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: true, orderId, paymentRefId: paymentReferenceId });
+  });
+
   it("returns a minimal public callback result without raw gateway data", async () => {
     const handle = createWebHandler(client, {
       resolveOrder: async () => ({ amount: "25.00" }),

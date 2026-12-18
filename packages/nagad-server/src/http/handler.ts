@@ -156,24 +156,17 @@ export class NagadHttpHandler {
             url.searchParams.get("orderId") ||
             undefined;
         } else {
+          const text = await request.text();
           try {
-            const body = (await request.json()) as Record<string, unknown>;
-            paymentRefId = String(
-              body.payment_ref_id || body.paymentRefId || "",
-            );
-            orderId = body.order_id
-              ? String(body.order_id)
-              : body.orderId
-                ? String(body.orderId)
-                : undefined;
+            const body = JSON.parse(text) as Record<string, unknown> | null;
+            const reference = body?.payment_ref_id ?? body?.paymentRefId;
+            const order = body?.order_id ?? body?.orderId;
+            paymentRefId = typeof reference === "string" ? reference : null;
+            orderId = typeof order === "string" ? order : undefined;
           } catch {
-            // body might be form-urlencoded
-            const text = await request.text();
-            const params = new URLSearchParams(text);
-            paymentRefId =
-              params.get("payment_ref_id") || params.get("paymentRefId");
-            orderId =
-              params.get("order_id") || params.get("orderId") || undefined;
+            const fields = new URLSearchParams(text);
+            paymentRefId = fields.get("payment_ref_id") || fields.get("paymentRefId");
+            orderId = fields.get("order_id") || fields.get("orderId") || undefined;
           }
         }
 

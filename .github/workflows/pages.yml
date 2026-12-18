@@ -51,8 +51,9 @@ jobs:
       - name: Build CSS and static pages
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path == '' && '/' || steps.pages.outputs.base_path }}
-          SITE_URL: ${{ steps.pages.outputs.origin || 'https://iamtashanto.github.io/Nagad' }}
+          SITE_URL: ${{ steps.pages.outputs.origin || 'https://iamtashanto.github.io' }}
           SITE_INDEXABLE: "true"
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
         run: |
           pnpm build:website
 

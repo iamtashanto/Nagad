@@ -131,6 +131,9 @@ jobs:
       - name: Run Test Suite (PKCS#1 roundtrip, race, tamper, verify, golden fixtures)
         run: pnpm test
 
+      - name: Check payment bridge HTTP contract
+        run: node --test packages/nagad-server/bridge/test-http.mjs
+
   test-alpine:
     name: Node ${{ matrix.node-version }} on Alpine Linux (musl + OpenSSL)
     runs-on: ubuntu-latest
