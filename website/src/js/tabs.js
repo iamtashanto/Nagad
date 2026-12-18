@@ -44,7 +44,9 @@ export function initTabs() {
       localStorage.setItem("preferred-pm", pm);
 
       pmButtons.forEach((b) => {
-        if (b.getAttribute("data-pm") === pm) {
+        const active = b.getAttribute("data-pm") === pm;
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+        if (active) {
           b.classList.add(
             "bg-teal-500/10",
             "text-teal-400",
@@ -64,6 +66,9 @@ export function initTabs() {
       document.querySelectorAll("[data-pm-snippet]").forEach((snip) => {
         if (snip.getAttribute("data-pm-snippet") === pm) {
           snip.classList.remove("hidden");
+          document
+            .querySelector("[data-install-copy]")
+            ?.setAttribute("data-copy-target", snip.id);
         } else {
           snip.classList.add("hidden");
         }

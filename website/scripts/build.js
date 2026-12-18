@@ -261,10 +261,10 @@ function buildHomePage() {
             <div class="flex items-center justify-between pb-3 border-b border-subtle">
               <!-- PM Tabs -->
               <div class="flex space-x-1" role="group" aria-label="Package Manager">
-                <button type="button" data-pm="pnpm" class="px-2.5 py-1 text-xs font-medium rounded-md border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300">pnpm</button>
-                <button type="button" data-pm="npm" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">npm</button>
-                <button type="button" data-pm="yarn" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">yarn</button>
-                <button type="button" data-pm="bun" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">bun</button>
+                <button type="button" data-pm="pnpm" aria-pressed="true" class="px-2.5 py-1 text-xs font-medium rounded-md border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300">pnpm</button>
+                <button type="button" data-pm="npm" aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">npm</button>
+                <button type="button" data-pm="yarn" aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">yarn</button>
+                <button type="button" data-pm="bun" aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded-md border border-transparent text-secondary hover:text-primary">bun</button>
               </div>
 
               <!-- Pre-release tag -->
@@ -278,7 +278,7 @@ function buildHomePage() {
               <span id="install-yarn" data-pm-snippet="yarn" class="text-primary truncate hidden">yarn add nagad-server nagad-client</span>
               <span id="install-bun" data-pm-snippet="bun" class="text-primary truncate hidden">bun add nagad-server nagad-client</span>
 
-              <button type="button" data-copy-target="install-pnpm" class="ml-2 p-1.5 rounded hover:bg-surface text-secondary transition-colors shrink-0" aria-label="Copy install command">
+              <button type="button" data-install-copy data-copy-target="install-pnpm" class="ml-2 p-1.5 rounded hover:bg-surface text-secondary transition-colors shrink-0" aria-label="Copy install command">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
                 </svg>
@@ -825,7 +825,7 @@ function buildDocs() {
     <aside class="hidden lg:block w-60 shrink-0" aria-label="Documentation"><div class="sticky top-24">${nav}</div></aside>
     <main id="main-content" class="min-w-0 flex-1">
       <details class="lg:hidden mb-6 rounded-lg border border-subtle p-3"><summary class="cursor-pointer text-sm font-semibold">Documentation menu</summary><div class="mt-3">${nav}</div></details>
-      <article class="docs-prose">${html}</article>
+      <article class="docs-prose" lang="en">${html}</article>
       <p class="mt-10 text-xs text-muted">Found a mistake? <a class="underline" href="https://github.com/iamtashanto/Nagad/edit/main/website/docs/${doc.slug}.md">Edit this page on GitHub</a>. Unofficial community project, not affiliated with Nagad or Third Wave Technologies Ltd.</p>
     </main>
     ${tocHtml}
