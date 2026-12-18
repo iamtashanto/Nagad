@@ -193,6 +193,7 @@ function buildHomePage() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="${BASE_PATH}assets/favicon.svg">
   <title>Nagad Payment SDK for JavaScript, Python, PHP, Go and Rust</title>
   <meta name="description" content="Try a Nagad payment demo without sandbox credentials. Integrate hosted checkout with JavaScript, Python, PHP, Go or Rust.">
   <link rel="canonical" href="${siteRoot}">
@@ -210,9 +211,6 @@ function buildHomePage() {
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Nagad Payment SDK for JavaScript, TypeScript, Python, PHP, Go and Rust">
-
-  <!-- Favicon placeholder (pure SVG) -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230D9488'/><text x='50%' y='65%' font-size='60' font-weight='bold' fill='white' text-anchor='middle'>N</text></svg>">
 
   ${themeBootstrap}
   <link rel="stylesheet" href="${BASE_PATH}css/output.css">
@@ -623,6 +621,7 @@ function build404Page() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="${BASE_PATH}assets/favicon.svg">
   <title>404: Page Not Found — nagad-sdk</title>
   <meta name="robots" content="noindex, nofollow">
   ${themeBootstrap}
@@ -800,6 +799,7 @@ function buildDocs() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="${BASE_PATH}assets/favicon.svg">
   <title>${escapeHtml(doc.title)} — nagad-sdk</title>
   <meta name="description" content="${escapeHtml(doc.description)}">
   <link rel="canonical" href="${canonical}">
@@ -896,7 +896,10 @@ for (const asset of ["index.html", "app.js", "style.css"]) {
       "<style>:root:not(.dark){color-scheme:light}:root.dark{color-scheme:dark}</style>";
     fs.writeFileSync(
       path.join(demoOutput, asset),
-      demo.replace("<title>", theme + "<title>"),
+      demo.replace(
+        "<title>",
+        `<link rel="icon" type="image/svg+xml" href="${BASE_PATH}assets/favicon.svg" />${theme}<title>`,
+      ),
     );
   } else {
     fs.copyFileSync(path.join(demoAssets, asset), path.join(demoOutput, asset));
