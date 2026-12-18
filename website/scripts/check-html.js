@@ -31,7 +31,7 @@ for (const file of htmlFiles) {
   const relPath = path.relative(distDir, file);
 
   // Check doctype
-  if (!content.includes("<!DOCTYPE html>")) {
+  if (!/^<!doctype html>/i.test(content.trimStart())) {
     console.error(`❌ Missing <!DOCTYPE html> in ${relPath}`);
     errors++;
   }

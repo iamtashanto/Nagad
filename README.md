@@ -1,5 +1,10 @@
 # Nagad SDK Monorepo
 
+[Try a Nagad payment without sandbox](https://nagad-sdk.tashanto.com/docs/demo/)
+
+Run the local SDK demo with `npx --yes --package=nagad-server@0.1.3 nagad-demo`. It runs with a simulated gateway and needs no merchant credentials or Redis.
+
+
 [SDKs by language](https://nagad-sdk.tashanto.com/docs/integrations/) · [Gateway status](https://nagad-sdk.tashanto.com/docs/status/)
 
 > Zero-runtime-dependency, open-source Nagad Payment Gateway SDK for Node.js, Web, and Mobile.

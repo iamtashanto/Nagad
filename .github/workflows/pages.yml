@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "website/**"
+      - "packages/nagad-server/demo/**"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:

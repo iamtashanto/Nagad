@@ -33,8 +33,12 @@ export class NagadSimulator {
   private sessions = new Map<string, SimulatorSession>();
   private orderIdSet = new Set<string>();
   private chaos: ChaosOptions = {};
+  private outcomes = new Map<string, "Success" | "Failed" | "Cancelled">();
 
-  constructor(keys: SimulatorKeys) {
+  constructor(
+    keys: SimulatorKeys,
+    private readonly checkoutUrl?: (paymentReferenceId: string) => string,
+  ) {
     this.keys = keys;
   }
 
@@ -46,7 +50,14 @@ export class NagadSimulator {
     this.chaos = {};
   }
 
+  chooseOutcome(paymentReferenceId: string, outcome: "Success" | "Failed" | "Cancelled"): void {
+    if (!this.sessions.has(paymentReferenceId)) throw new Error("Unknown demo payment");
+    if (this.outcomes.has(paymentReferenceId)) throw new Error("Demo outcome already selected");
+    this.outcomes.set(paymentReferenceId, outcome);
+  }
+
   reset(): void {
+    this.outcomes.clear();
     this.sessions.clear();
     this.orderIdSet.clear();
     this.chaos = {};
@@ -275,7 +286,7 @@ export class NagadSimulator {
       session.callbackUrl = String(body.merchantCallbackURL || "");
       session.status = "redirected";
 
-      const hostedCheckoutUrl = `https://simulator.nagad.com.bd/checkout?paymentRefId=${paymentRefId}`;
+      const hostedCheckoutUrl = this.checkoutUrl?.(paymentRefId) ?? `https://simulator.nagad.com.bd/checkout?paymentRefId=${paymentRefId}`;
 
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
@@ -306,7 +317,7 @@ export class NagadSimulator {
         return;
       }
 
-      const status = this.chaos.simulateStatus || "Success";
+      const status = this.chaos.simulateStatus ?? this.outcomes.get(paymentRefId) ?? (this.checkoutUrl ? "Pending" : "Success");
       const statusCode =
         this.chaos.simulateStatusCode ||
         (status === "Success" ? "000_0000_000" : "16_0006_083");

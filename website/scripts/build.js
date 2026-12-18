@@ -201,7 +201,7 @@ function buildHomePage() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nagad Payment SDK for JavaScript, Python, PHP, Go and Rust</title>
-  <meta name="description" content="Integrate Nagad hosted checkout with JavaScript, TypeScript, Python, Django, FastAPI, PHP, Laravel, Go or Rust. Setup, version selection and verification.">
+  <meta name="description" content="Try a Nagad payment demo without sandbox credentials. Integrate hosted checkout with JavaScript, Python, PHP, Go or Rust.">
   <link rel="canonical" href="${siteRoot}">
   ${robotsMeta}
   ${sourceMetadata(siteRoot)}
@@ -211,7 +211,7 @@ function buildHomePage() {
   <meta property="og:type" content="website">
   <meta property="og:url" content="${siteRoot}">
   <meta property="og:title" content="Nagad Payment SDK for JavaScript, Python, PHP, Go and Rust">
-  <meta property="og:description" content="Integrate Nagad hosted checkout with JavaScript, TypeScript, Python, Django, FastAPI, PHP, Laravel, Go or Rust. Setup, version selection and verification.">
+  <meta property="og:description" content="Try a Nagad payment demo without sandbox credentials. Integrate hosted checkout with JavaScript, Python, PHP, Go or Rust.">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:image" content="${siteRoot}assets/social.png">
   <meta property="og:image:width" content="1200">
@@ -288,8 +288,8 @@ function buildHomePage() {
 
         <!-- Action CTAs -->
         <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="#integrations" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Choose your stack" data-lang-bn="ভাষা বা ফ্রেমওয়ার্ক বেছে নিন">
-            Choose your stack
+          <a href="${BASE_PATH}docs/demo/" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900" data-lang-en="Try a demo payment" data-lang-bn="ডেমো পেমেন্ট করুন">
+            Try a demo payment
           </a>
           <a href="${BASE_PATH}docs/concepts/" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-subtle bg-surface hover:bg-surface-elevated text-primary font-medium transition-colors" data-lang-en="Explore Payment Flow" data-lang-bn="পেমেন্ট ফ্লো দেখুন">
             Explore Payment Flow
@@ -885,6 +885,12 @@ function writeNoJekyll() {
 }
 
 // Execute builders
+const demoAssets = path.resolve(rootDir, "../packages/nagad-server/demo");
+const demoOutput = path.join(distDir, "assets", "demo");
+fs.mkdirSync(demoOutput, { recursive: true });
+for (const asset of ["index.html", "app.js", "style.css"]) {
+  fs.copyFileSync(path.join(demoAssets, asset), path.join(demoOutput, asset));
+}
 buildHomePage();
 build404Page();
 buildDocs();

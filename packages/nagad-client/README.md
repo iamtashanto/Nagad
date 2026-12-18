@@ -1,5 +1,8 @@
 # nagad-client
 
+[Try a Nagad checkout without merchant sandbox credentials](https://nagad-sdk.tashanto.com/docs/demo/).
+
+
 Headless checkout bindings for [Nagad](https://nagad.com.bd) payments: React, React Native, Vue, Svelte, Angular and plain JavaScript. Pairs with [`nagad-server`](https://www.npmjs.com/package/nagad-server).
 
 [![CI](https://github.com/iamtashanto/Nagad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamtashanto/Nagad/actions/workflows/ci.yml)

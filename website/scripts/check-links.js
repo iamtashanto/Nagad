@@ -48,13 +48,14 @@ for (const file of htmlFiles) {
 
     // Must start with BASE_PATH for internal links
     let targetPath = url.split("#")[0].split("?")[0];
+    const baseDirectory = targetPath.startsWith("/") ? distDir : path.dirname(file);
     if (BASE_PATH !== "/" && targetPath.startsWith(BASE_PATH)) {
       targetPath = targetPath.slice(BASE_PATH.length);
     } else if (targetPath.startsWith("/")) {
       targetPath = targetPath.slice(1);
     }
 
-    let resolvedPath = path.join(distDir, targetPath);
+    let resolvedPath = path.join(baseDirectory, targetPath);
     if (
       fs.existsSync(resolvedPath) &&
       fs.statSync(resolvedPath).isDirectory()

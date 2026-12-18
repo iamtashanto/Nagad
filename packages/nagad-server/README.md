@@ -1,5 +1,10 @@
 # nagad-server
 
+[Try a Nagad payment without sandbox](https://nagad-sdk.tashanto.com/docs/demo/)
+
+Run the local SDK demo with `npx --yes --package=nagad-server@0.1.3 nagad-demo`. It runs with a simulated gateway and needs no merchant credentials or Redis.
+
+
 Server SDK for accepting [Nagad](https://nagad.com.bd) payments from Node.js: signed and encrypted checkout, verified callbacks, safe retries.
 
 [![CI](https://github.com/iamtashanto/Nagad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamtashanto/Nagad/actions/workflows/ci.yml)
