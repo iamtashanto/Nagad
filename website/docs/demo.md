@@ -21,6 +21,12 @@ Open the localhost URL printed in your terminal. The local demo uses the real se
 
 The local Nagad gateway generates throwaway RSA keys for each run and exercises the SDK signing and verification flow.
 
+You can also run the same demo from the GitHub release archive.
+
+```sh
+npx --yes --package=https://github.com/iamtashanto/Nagad/releases/download/v0.1.3/nagad-server-0.1.3.tgz nagad-demo
+```
+
 The default port is 8788. Pass `--port 9000` for a different port, or `--port 0` to pick a free port.
 
 ## Try your language SDK against the demo
