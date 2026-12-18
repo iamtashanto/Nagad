@@ -57,11 +57,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck packages
-        run: pnpm run typecheck
-
       - name: Build packages
         run: pnpm run build
+
+      - name: Typecheck packages
+        run: pnpm run typecheck
 
       - name: Smoke test create and verify on Node 18
         run: npx -y node@18 scripts/smoke-checkout.mjs
